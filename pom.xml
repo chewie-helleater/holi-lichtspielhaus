@@ -49,7 +49,8 @@
         <pitest-junit5-plugin.version>1.2.3</pitest-junit5-plugin.version>
 
         <!-- Qualitäts-Gates -->
-        <jacoco.core.line-coverage>1.00</jacoco.core.line-coverage>
+        <jacoco.line-coverage>1.00</jacoco.line-coverage>
+        <jacoco.branch-coverage>1.00</jacoco.branch-coverage>
         <pitest-maven.mutationThreshold>94</pitest-maven.mutationThreshold>
         <owasp.failBuildOnCVSS>7</owasp.failBuildOnCVSS>
     </properties>
@@ -344,9 +345,9 @@
                             <goal>report</goal>
                         </goals>
                     </execution>
-                    <!-- Konstitution II: 100 % Line-Coverage im Core (domain, application) -->
+                    <!-- Konstitution II: 100 % Line- und Branch-Coverage in allen Packages -->
                     <execution>
-                        <id>jacoco-check-core</id>
+                        <id>jacoco-check</id>
                         <goals>
                             <goal>check</goal>
                         </goals>
@@ -354,17 +355,16 @@
                             <rules>
                                 <rule>
                                     <element>PACKAGE</element>
-                                    <includes>
-                                        <include>*.domain</include>
-                                        <include>*.domain.*</include>
-                                        <include>*.application</include>
-                                        <include>*.application.*</include>
-                                    </includes>
                                     <limits>
                                         <limit>
                                             <counter>LINE</counter>
                                             <value>COVEREDRATIO</value>
-                                            <minimum>${jacoco.core.line-coverage}</minimum>
+                                            <minimum>${jacoco.line-coverage}</minimum>
+                                        </limit>
+                                        <limit>
+                                            <counter>BRANCH</counter>
+                                            <value>COVEREDRATIO</value>
+                                            <minimum>${jacoco.branch-coverage}</minimum>
                                         </limit>
                                     </limits>
                                 </rule>

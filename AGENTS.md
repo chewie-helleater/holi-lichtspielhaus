@@ -17,9 +17,9 @@ generiert oder direkt dagegen validiert werden, bevor Implementierungsdetails in
 und Laufzeitverhalten konsistent.
 
 ### II. TDD und 100% Coverage
-Tests MÜSSEN vor der Implementierung geschrieben werden (Red-Green-Refactor). Die Pakete `domain`
-und `application` MÜSSEN 100% Line-Coverage im Jacoco-Report erreichen. Unit-Tests,
-Controller-Slice-Tests, Repository-Slice-Tests und End-to-End-Integrationstests MÜSSEN für
+Tests MÜSSEN vor der Implementierung geschrieben werden (Red-Green-Refactor). Alle
+Packages MÜSSEN 100% Line- und Branch-Coverage im Jacoco-Report erreichen; ausgenommen ist nur
+generierter Code. Unit-Tests, Controller-Slice-Tests, Repository-Slice-Tests und End-to-End-Integrationstests MÜSSEN für
 betroffene Änderungen vorliegen. ArchUnit-Regeln MÜSSEN die Architekturgrenzen prüfen.
 **Rationale**: Hohe Änderbarkeit und geringe Regressionsrate erfordern reproduzierbare,
 automatisierte Qualitätsnachweise auf allen Ebenen.
