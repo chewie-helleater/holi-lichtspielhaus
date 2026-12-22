@@ -11,12 +11,20 @@ services:
       timeout: 5s
       retries: 10
 
+  # Empfängt Traces und Metriken per OTLP; Grafana unter http://localhost:3000
+  otel-lgtm:
+    image: grafana/otel-lgtm:0.44.0
+    ports:
+      - "127.0.0.1:3000:3000"
+
   sitzplan-api:
     build: .
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/holi_lichtspiel
       DB_USER: holi_lichtspiel
       DB_PASSWORD: holi_lichtspiel
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-lgtm:4318
+      MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED: "true"
     depends_on:
       postgres:
         condition: service_healthy

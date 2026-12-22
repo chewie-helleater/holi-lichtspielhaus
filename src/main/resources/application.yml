@@ -1,0 +1,20 @@
+spring:
+  application:
+    name: reservierung
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+  jpa:
+    open-in-view: false
+
+management:
+  tracing:
+    sampling:
+      # Spring Boot zeichnet sonst nur 10 % der Anfragen auf
+      probability: 1.0
+  otlp:
+    metrics:
+      export:
+        # Ohne Empfänger würde jede Minute ein Exportfehler protokolliert; docker-compose.yml schaltet ein
+        enabled: false

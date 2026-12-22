@@ -21,7 +21,7 @@ paths:
 
 ## Modellierung
 
-- Keine Typen aus Spring, JPA, Jackson oder `infrastructure`.
+- Keine Typen aus Spring, JPA, Jackson, Micrometer, OpenTelemetry oder `infrastructure`.
 - Aggregates und Value Objects prüfen ihre Invarianten beim Erzeugen; ungültige Instanzen DARF es nicht geben.
 - Zustandsänderungen laufen über fachlich benannte Methoden, nicht über Setter.
 - Domain Services sind Operations nach IOSP: Sie enthalten Logik und rufen keine anderen Services auf.

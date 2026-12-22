@@ -108,6 +108,9 @@ Die folgenden Standards gelten projektweit und sind nicht optional:
   Tests/Entwicklung. Schemaänderungen ausschließlich über Liquibase.
 - Tests: JUnit, WireMock, `@SpringBootTest`, `@WebMvcTest`, `@DataJpaTest`,
   Testcontainers, Jacoco, PITest.
+- Observability: OpenTelemetry über Spring Boot und Micrometer; Traces und Metriken gehen per OTLP raus.
+  Personenbezogene Daten (Name, Geburtsdatum, E-Mail-Adresse, Telefonnummer) DÜRFEN weder in Spans und
+  Metriken noch in Logs stehen.
 - Betriebsartefakte: Maven Build, Docker-/docker-compose-Distribution, GitLab CI/CD.
 - Sicherheits- und Qualitätsprüfungen: OWASP Dependency Check, SonarQube, ArchUnit, PMD,
   Checkstyle, SpotBugs.

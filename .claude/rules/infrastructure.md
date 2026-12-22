@@ -22,6 +22,14 @@ paths:
 - Schemaänderungen nur über neue Liquibase-Changesets; bereits ausgeführte Changesets nicht ändern.
 - Changesets müssen auf PostgreSQL und H2 laufen.
 
+## Observability
+
+- Eigene Messpunkte nur hier, nie in `domain` oder `application`, und über Micrometer
+  (`ObservationRegistry`), nicht über die OpenTelemetry-API.
+- HTTP-Anfragen und Aufrufe zwischen Modulen werden automatisch erfasst; dafür keine eigenen Spans anlegen.
+- Werte mit vielen Ausprägungen (z. B. eine Reservierungs-ID) nur als `highCardinalityKeyValue`, sonst
+  wächst die Zahl der Metriken unkontrolliert.
+
 ## Mapping
 
 - MapStruct-Interfaces enden auf `Mapper`, damit JaCoCo die generierten `*MapperImpl` ausschließt.
