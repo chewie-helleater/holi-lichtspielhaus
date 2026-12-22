@@ -1,0 +1,15 @@
+---
+paths:
+  - "openapi/**"
+---
+
+# Regeln für den OpenAPI-Contract
+
+- `openapi: 3.1.0` verwenden. Der eingesetzte Generator (7.28.0) lehnt 3.2.0 ab.
+- Jede Operation braucht einen Tag und eine `operationId`: Aus Tags entstehen die `*ApiDelegate`-Interfaces,
+  aus der `operationId` die Methodennamen.
+- Eingaben im Contract einschränken (Pflichtfelder, Längen, Formate, Wertebereiche); daraus entsteht die
+  Validierung.
+- Auch Fehlerantworten beschreiben.
+- Nach Änderungen `mvn generate-sources` ausführen. Der Code landet in
+  `holi.lichtspielhaus.reservierung.infrastructure.web.generated`.

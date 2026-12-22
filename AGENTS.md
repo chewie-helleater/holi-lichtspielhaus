@@ -1,0 +1,171 @@
+# Reservierung Constitution
+
+Online-Sitzplatzreservierung für das Holi Lichtspielhaus. Die Aufgabenstellung steht in
+`Kino-Sitzplatzreservierung.pdf`.
+
+Detailregeln je Schicht stehen in `.claude/rules/`, projekteigene Abläufe in `.claude/skills/`. Den
+Entwicklungsablauf steuert das Plugin superpowers. Alle drei konkretisieren diese Konstitution; bei
+Widersprüchen gilt die Konstitution.
+
+## Core Principles
+
+### I. API-Contract-First
+Die Umsetzung jeder fachlichen Änderung MUSS mit dem aktualisierten OpenAPI-Contract
+(`openapi/openapi.yaml`) beginnen. Controller-Schnittstellen MÜSSEN aus dem OpenAPI-Contract
+generiert oder direkt dagegen validiert werden, bevor Implementierungsdetails in Adaptern starten.
+**Rationale**: Ein verbindlicher Contract reduziert Integrationsfehler und hält Dokumentation
+und Laufzeitverhalten konsistent.
+
+### II. TDD und 100% Coverage
+Tests MÜSSEN vor der Implementierung geschrieben werden (Red-Green-Refactor). Die Pakete `domain`
+und `application` MÜSSEN 100% Line-Coverage im Jacoco-Report erreichen. Unit-Tests,
+Controller-Slice-Tests, Repository-Slice-Tests und End-to-End-Integrationstests MÜSSEN für
+betroffene Änderungen vorliegen. ArchUnit-Regeln MÜSSEN die Architekturgrenzen prüfen.
+**Rationale**: Hohe Änderbarkeit und geringe Regressionsrate erfordern reproduzierbare,
+automatisierte Qualitätsnachweise auf allen Ebenen.
+
+### III. Domänenfokussierte Modulgrenzen
+Das System MUSS entlang klarer Geschäftsdomänen segmentiert sein. Module oder Services
+DÜRFEN nur über explizite Schnittstellen miteinander kommunizieren; implizite Kopplung über
+interne Implementierungsdetails ist verboten.
+**Rationale**: Strikte Domänengrenzen begrenzen Seiteneffekte und ermöglichen unabhängige
+Weiterentwicklung.
+
+### IV. Hexagonale Architektur
+Fachlogik MUSS im Core liegen und DARF keine technischen Adapter-Details kennen. Ein- und
+Ausgabewege MÜSSEN über Ports modelliert und durch Adapter implementiert werden.
+
+Basispaket ist `holi.lichtspielhaus`; dort liegt die Spring-Boot-Hauptklasse. Jedes direkte
+Unterpaket ist ein Spring-Modulith-Modul und MUSS wie folgt aufgebaut sein (Klassennamen
+beispielhaft):
+
+```text
+holi.lichtspielhaus.<modul>              z. B. holi.lichtspielhaus.reservierung
+├── api                                  <-- @PrimaryPort (für andere Module sichtbare Ports und Events)
+│   ├── package-info.java                (@NamedInterface("api") + @PrimaryPort)
+│   └── OrderUseCase.java                (Interface: Driving Port)
+├── application                          <-- @Application (Use-Case-Implementierungen)
+│   ├── package-info.java                (@Application)
+│   └── OrderApplicationService.java
+├── domain                               <-- DDD-Kern (Aggregates, Value Objects, Domain Services)
+│   ├── Order.java                       (implements AggregateRoot)
+│   ├── OrderId.java                     (implements Identifier)
+│   ├── Money.java                       (implements ValueObject)
+│   ├── OrderPricingService.java         (@Service aus jMolecules)
+│   └── OrderRepository.java             (@SecondaryPort, extends Repository: Driven Port)
+└── infrastructure                       <-- Adapter (Web, DB, Messaging)
+    ├── web
+    │   ├── package-info.java            (@PrimaryAdapter)
+    │   ├── OrderApiDelegateImpl.java
+    │   └── generated                    (aus dem OpenAPI-Contract, nicht bearbeiten)
+    └── persistence
+        ├── package-info.java            (@SecondaryAdapter)
+        ├── OrderJpaEntity.java
+        └── OrderPersistenceAdapter.java
+```
+
+**Rationale**: Diese Trennung verbessert Testbarkeit, Austauschbarkeit und Wartbarkeit.
+
+### V. Domain Driven Design (DDD)
+Artefakte des DDD MÜSSEN mit jMolecules umgesetzt werden: Aggregate Roots, Entities, Value Objects,
+Identifier, Repositories und Domain Events über die Interfaces, Domain Services über die Annotation.
+Fachlogik gehört zuerst in Aggregates und Value Objects; Domain Services sind nur für Logik da,
+die zu keinem einzelnen Objekt gehört.
+**Rationale**: Die Fachlichkeit bleibt im Modell sichtbar und lässt sich automatisiert prüfen.
+
+### VI. Technische Exzellenz und Nachweisbarkeit
+Der Technologie- und Prüfstack unter „Verbindliche Architektur- und Qualitätsstandards“ ist
+verbindlich. Merge in den Main-Branch ist nur zulässig, wenn Build, Tests und konfigurierte
+Qualitäts-Gates erfolgreich sind.
+**Rationale**: Ein einheitlicher Technologie- und Prüfstack reduziert Betriebsrisiken und
+verhindert Qualitätsdrift.
+
+### VII. Clean Code und SOLID-Prinzipien
+Alle neuen und refaktorierten Klassen MÜSSEN folgende Prinzipien einhalten — Verstöße sind
+Ablehnungsgrund im Code-Review:
+
+- SOLID: Single Responsibility, Open/Closed, Liskov Substitution, Interface Segregation,
+  Dependency Inversion
+- Single Level of Abstraction, Principle of Least Astonishment, Information Hiding
+- Law of Demeter; Tell, Don't Ask; Favor Composition over Inheritance
+- **Separation of Concerns**: Lesen, Parsen, Validieren, Erstellen von Domain-Objekten und
+  Persistieren MÜSSEN in getrennten Klassen liegen. Ausgenommen sind Invarianten: Die prüft das
+  Domain-Objekt selbst beim Erzeugen.
+- **Integration Operation Segregation Principle (IOSP)**: Jede Klasse ist entweder eine
+  *Integration* (koordiniert nur Aufrufe, enthält keine eigene Logik) oder eine *Operation*
+  (enthält Logik, ruft keine anderen Services auf). Use-Case-Implementierungen in `application`
+  SIND Integrationen.
+
+**Rationale**: Konsequente Anwendung dieser Prinzipien hält den Code lesbar, testbar und wartbar;
+sie sind Voraussetzung für nachhaltige Änderbarkeit und messbare Qualität.
+
+## Verbindliche Architektur- und Qualitätsstandards
+Die folgenden Standards gelten projektweit und sind nicht optional:
+
+- Sprache und Laufzeit: Java 27, Spring Boot, Spring Modulith, Hibernate Validator.
+- API-Vertrag: OpenAPI 3.1.0 mit OpenAPI Generator.
+- Persistenz: PostgreSQL ist der Standard und braucht kein Spring-Profil; H2 nur für lokale
+  Tests/Entwicklung. Schemaänderungen ausschließlich über Liquibase.
+- Tests: JUnit, WireMock, `@SpringBootTest`, `@WebMvcTest`, `@DataJpaTest`,
+  Testcontainers, Jacoco, PITest.
+- Betriebsartefakte: Maven Build, Docker-/docker-compose-Distribution, GitLab CI/CD.
+- Sicherheits- und Qualitätsprüfungen: OWASP Dependency Check, SonarQube, ArchUnit, PMD,
+  Checkstyle, SpotBugs.
+- Schichtgrenzen: `application` und `domain` DÜRFEN keine Typen aus `org.springframework.web..`
+  oder aus `infrastructure` verwenden.
+- Transaktionsgrenze: `@Transactional` DARF nicht in `application..` platziert werden;
+  für API-initiierte Commands MUSS die Annotation im eingehenden Adapter
+  (`infrastructure.web` / Delegate) liegen.
+
+Ausnahmen MÜSSEN im Plan dokumentiert, technisch begründet und vom Reviewer explizit
+freigegeben werden.
+
+## Befehle
+
+| Zweck | Befehl |
+|---|---|
+| Unit- und Slice-Tests | `mvn test` |
+| Alle Tests, Coverage, Checkstyle, PMD, SpotBugs | `mvn verify` |
+| Mutationstests (Schwelle 94 %) | `mvn verify -Pmutation-tests` |
+| OWASP Dependency Check (braucht `NVD_API_KEY`) | `mvn verify -Powasp` |
+| SonarQube (braucht einen Server) | `mvn verify sonar:sonar` |
+| Anwendung mit Datenbank starten | `docker compose up --build` |
+
+Integrationstests mit Testcontainers enden auf `IT`, laufen erst in `mvn verify` und brauchen Docker.
+
+## Dokumentation
+- `arc42/ARC42.md`: Architekturdokumentation nach arc42. Bei jedem Schritt ist zu prüfen, ob hier
+  etwas angepasst oder ergänzt werden muss.
+- `README.md`: Kurzbeschreibung des Projekts und seiner technischen Grundpfeiler sowie Anleitung für
+  Einrichtung, lokalen Start, Tests, Build und Docker/Docker-Compose.
+
+## Delivery- und Review-Workflow
+Änderungen MÜSSEN den Ablauf Design -> Contract -> Test -> Implementierung -> Verifikation einhalten:
+
+1. **Design** (`docs/superpowers/specs/`): beschreibt auch die API-Änderung und die betroffenen Module,
+   Aggregates, Ports und Adapter.
+2. **Plan** (`docs/superpowers/plans/`): enthält die Aufgaben in der Reihenfolge unten und begründet
+   Ausnahmen von dieser Konstitution.
+3. **Umsetzung** nach TDD, von innen nach außen. Nicht betroffene Schritte entfallen:
+   1. Contract anpassen und `mvn generate-sources` ausführen
+   2. `domain`
+   3. `application`
+   4. `infrastructure.persistence` mit Liquibase-Changeset
+   5. `infrastructure.web`
+   6. End-to-End-Test (`*IT`)
+   7. Dokumentation (Skill `arc42-pflegen`, bei Bedarf `README.md`)
+4. **Verifikation**: Skill `pr-vorbereiten`, bevor ein Branch gemergt oder ein Pull Request erstellt wird.
+
+Kleine Änderungen ohne fachliche Auswirkung brauchen kein Design-Dokument und keinen Plan.
+
+Jeder Pull Request MUSS enthalten:
+
+1. Referenz auf Design und aktualisierten Contract.
+2. Nachweis der betroffenen Teststufen (Unit/Core, Slice, Integration).
+3. Architekturbegründung bei neuen Ports, Adaptern, Modulen oder Abweichungen von dieser Konstitution.
+4. Ergebnis der verpflichtenden Qualitäts-Gates.
+
+Fehlende Nachweise führen zur Ablehnung des Pull Requests.
+
+## Governance
+Diese Konstitution hat Vorrang vor abweichenden Teamkonventionen.

@@ -1,0 +1,27 @@
+---
+paths:
+  - "src/**/infrastructure/**/*.java"
+  - "src/main/resources/db/**"
+---
+
+# Regeln für `infrastructure`
+
+## Web (`infrastructure.web`)
+
+- Delegates implementieren die generierten `*ApiDelegate`-Interfaces. Code in `generated` nie bearbeiten,
+  sondern `openapi/openapi.yaml` ändern.
+- `@Transactional` für API-initiierte Commands liegt am Delegate.
+- Transport-nahe Datentypen (generierte Modelle, `byte[]`) vor dem Aufruf eines Ports in anwendungsnahe
+  Typen überführen.
+- Ports aus `api` aufrufen, nie Klassen aus `application` direkt.
+
+## Persistenz (`infrastructure.persistence`)
+
+- JPA-Entities sind von Domain-Objekten getrennt und verlassen dieses Paket nicht.
+- Der Persistence Adapter implementiert das Repository-Interface aus `domain`.
+- Schemaänderungen nur über neue Liquibase-Changesets; bereits ausgeführte Changesets nicht ändern.
+- Changesets müssen auf PostgreSQL und H2 laufen.
+
+## Mapping
+
+- MapStruct-Interfaces enden auf `Mapper`, damit JaCoCo die generierten `*MapperImpl` ausschließt.

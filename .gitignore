@@ -1,0 +1,18 @@
+# Build
+target/
+
+# IDE und Betriebssystem
+.idea/
+*.iml
+.DS_Store
+
+# Lokale Konfiguration und Geheimnisse
+.env
+.claude/settings.local.json
+.claude/.cc-writes/
+CLAUDE.local.md
+
+# superpowers: Arbeitsverzeichnis und Worktrees
+.superpowers/
+.worktrees/
+.claude/worktrees/
