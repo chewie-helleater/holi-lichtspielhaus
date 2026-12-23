@@ -41,12 +41,10 @@ beispielhaft):
 
 ```text
 holi.lichtspielhaus.<modul>              z. B. holi.lichtspielhaus.reservierung
-├── api                                  <-- @PrimaryPort (für andere Module sichtbare Ports und Events)
-│   ├── package-info.java                (@NamedInterface("api") + @PrimaryPort)
-│   └── OrderUseCase.java                (Interface: Driving Port)
-├── application                          <-- @Application (Use-Case-Implementierungen)
+├── application                          <-- @Application (Use Cases: Driving Ports und Implementierungen)
 │   ├── package-info.java                (@Application)
-│   └── OrderApplicationService.java
+│   ├── OrderUseCase.java                (@PrimaryPort, Interface: Driving Port)
+│   └── OrderApplicationService.java     (implements OrderUseCase, package-private)
 ├── domain                               <-- DDD-Kern (Aggregates, Value Objects, Domain Services)
 │   ├── Order.java                       (implements AggregateRoot)
 │   ├── OrderId.java                     (implements Identifier)
@@ -56,13 +54,22 @@ holi.lichtspielhaus.<modul>              z. B. holi.lichtspielhaus.reservierung
 └── infrastructure                       <-- Adapter (Web, DB, Messaging)
     ├── web
     │   ├── package-info.java            (@PrimaryAdapter)
-    │   ├── OrderApiDelegateImpl.java
+    │   ├── OrderApiDelegateImpl.java    (implements OrderApiDelegate, ruft OrderUseCase auf)
+    │   ├── OrderWebMapper.java          (API-Modelle <-> Domain)
     │   └── generated                    (aus dem OpenAPI-Contract, nicht bearbeiten)
+    │       ├── api                      (OrderApi, OrderApiController, OrderApiDelegate)
+    │       └── model                    (Request- und Response-Modelle)
     └── persistence
         ├── package-info.java            (@SecondaryAdapter)
         ├── OrderJpaEntity.java
         └── OrderPersistenceAdapter.java
 ```
+
+Das generierte `OrderApiDelegate` MUSS der Web-Adapter implementieren, nie der Use Case. Die Schritte für
+einen neuen Endpunkt beschreibt der Skill `rest-endpunkt-erstellen`.
+
+Ports und Events, die andere Module nutzen dürfen, liegen in `application` und MÜSSEN einzeln mit
+`@NamedInterface("api")` am Typ freigegeben werden. Alles andere bleibt modulintern.
 
 **Rationale**: Diese Trennung verbessert Testbarkeit, Austauschbarkeit und Wartbarkeit.
 
@@ -114,8 +121,8 @@ Die folgenden Standards gelten projektweit und sind nicht optional:
 - Betriebsartefakte: Maven Build, Docker-/docker-compose-Distribution, GitLab CI/CD.
 - Sicherheits- und Qualitätsprüfungen: OWASP Dependency Check, SonarQube, ArchUnit, PMD,
   Checkstyle, SpotBugs.
-- Schichtgrenzen: `application` und `domain` DÜRFEN keine Typen aus `org.springframework.web..`
-  oder aus `infrastructure` verwenden.
+- Schichtgrenzen: `application` und `domain` DÜRFEN keine Typen aus `org.springframework.web..`,
+  `org.springframework.http..` oder `infrastructure` verwenden.
 - Transaktionsgrenze: `@Transactional` DARF nicht in `application..` platziert werden;
   für API-initiierte Commands MUSS die Annotation im eingehenden Adapter
   (`infrastructure.web` / Delegate) liegen.

@@ -56,6 +56,11 @@ C4Deployment
 
 ## 8 Querschnittliche Konzepte
 
+### Schichtgrenzen
+
+- `domain` und `application` kennen weder Adapter noch Spring Web; ein ArchUnit-Test prüft das. Das generierte
+  `*ApiDelegate` implementiert deshalb der Web-Adapter, nicht der Use Case.
+
 ### Observability
 
 - HTTP-Anfragen und Aufrufe zwischen Modulen erzeugen automatisch Spans. Ein mitgeschickter

@@ -13,7 +13,7 @@ paths:
 - `@Transactional` für API-initiierte Commands liegt am Delegate.
 - Transport-nahe Datentypen (generierte Modelle, `byte[]`) vor dem Aufruf eines Ports in anwendungsnahe
   Typen überführen.
-- Ports aus `api` aufrufen, nie Klassen aus `application` direkt.
+- Aus `application` nur Interfaces mit `@PrimaryPort` aufrufen, nie deren Implementierungen.
 
 ## Persistenz (`infrastructure.persistence`)
 
