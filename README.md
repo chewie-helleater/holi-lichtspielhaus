@@ -54,6 +54,7 @@ cd frontend && npm ci && npm run dev
 |---|---|
 | Unit- und Slice-Tests | `mvn test` |
 | Backend: vollständiger Build mit allen Qualitäts-Gates | `mvn verify` |
+| Report zu Tests, Coverage, Checkstyle, PMD und SpotBugs (`target/site/index.html`) | `mvn clean test site` |
 | Frontend: alle Prüfungen (nach `npm ci` in `frontend/`) | `npm run verify` |
 | Docker-Image bauen | `docker compose build` |
 

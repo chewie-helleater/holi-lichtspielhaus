@@ -143,6 +143,7 @@ freigegeben werden.
 |---|---|
 | Unit- und Slice-Tests | `mvn test` |
 | Alle Tests, Coverage, Checkstyle, PMD, SpotBugs | `mvn verify` |
+| Report zu Tests und statischer Analyse (`target/site/index.html`) | `mvn clean test site` |
 | Alle Prüfungen des Frontends (in `frontend/`) | `npm run verify` |
 | Frontend lokal starten (in `frontend/`) | `npm run dev` |
 | Mutationstests (Schwelle 94 %) | `mvn verify -Pmutation-tests` |
