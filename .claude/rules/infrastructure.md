@@ -13,6 +13,7 @@ paths:
 - `@Transactional` für API-initiierte Commands liegt am Delegate.
 - Transport-nahe Datentypen (generierte Modelle, `byte[]`) vor dem Aufruf eines Ports in anwendungsnahe
   Typen überführen.
+- Zeitpunkte in Antworten mit Offset `Z` ausgeben. Eingaben mit anderem Offset in `Instant` umwandeln.
 - Aus `application` nur Interfaces mit `@PrimaryPort` aufrufen, nie deren Implementierungen.
 
 ## Persistenz (`infrastructure.persistence`)
@@ -20,6 +21,7 @@ paths:
 - JPA-Entities sind von Domain-Objekten getrennt und verlassen dieses Paket nicht.
 - Der Persistence Adapter implementiert das Repository-Interface aus `domain`.
 - Schemaänderungen nur über neue Liquibase-Changesets; bereits ausgeführte Changesets nicht ändern.
+- Spalten für Zeitpunkte sind `timestamp with time zone`, für reine Datumsangaben `date`.
 - Changesets müssen auf PostgreSQL und H2 laufen.
 
 ## Observability

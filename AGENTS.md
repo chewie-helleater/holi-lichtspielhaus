@@ -116,6 +116,9 @@ Die folgenden Standards gelten projektweit und sind nicht optional:
   über den aus dem Contract generierten Client aufrufen. Ausgeliefert wird es im Container des Backends.
 - Persistenz: PostgreSQL ist der Standard und braucht kein Spring-Profil; H2 nur für lokale
   Tests/Entwicklung. Schemaänderungen ausschließlich über Liquibase.
+- Zeitangaben: Zeitpunkte MÜSSEN in UTC gespeichert und übertragen werden. Nur das Frontend rechnet sie zur Anzeige
+  in die Zeitzone des Browsers um. Ausnahme: Spielzeiten erscheinen immer in der Ortszeit des Kinos
+  (`Europe/Berlin`). Reine Datumsangaben wie das Geburtsdatum haben keine Zeitzone und werden nie umgerechnet.
 - Tests: JUnit, WireMock, `@SpringBootTest`, `@WebMvcTest`, `@DataJpaTest`,
   Testcontainers, Jacoco, PITest.
 - Observability: OpenTelemetry über Spring Boot und Micrometer; Traces und Metriken gehen per OTLP raus.

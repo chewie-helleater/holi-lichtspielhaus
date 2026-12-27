@@ -4,8 +4,17 @@ Stand: Projektgerüst. Kapitel ohne Inhalt werden mit den ersten Features gefül
 
 ## 1 Einführung und Ziele
 
-Gäste des Holi Lichtspielhauses reservieren online einen Sitzplatz und buchen ihn verbindlich. Wichtigstes
-Qualitätsziel ist Korrektheit bei parallelen Anfragen: Ein Platz darf nie doppelt vergeben werden.
+Gäste des Holi Lichtspielhauses reservieren online einen Sitzplatz und buchen ihn verbindlich.
+
+Die wichtigsten Qualitätsziele, nach Priorität:
+
+| Nr. | Ziel | Bedeutung |
+|---|---|---|
+| 1 | Korrektheit bei parallelen Anfragen | Ein Platz wird nie doppelt vergeben. |
+| 2 | Verlässliche Auskunft | Freie, reservierte und gebuchte Plätze stimmen jederzeit, auch nach Ablauf einer Reservierung. |
+| 3 | Einfache Bedienung | Gäste werden Schritt für Schritt durch die Buchung geführt. |
+
+Die Szenarien dazu stehen in Kapitel 10.
 
 ## 2 Randbedingungen
 
@@ -67,6 +76,13 @@ C4Deployment
 - `domain` und `application` kennen weder Adapter noch Spring Web; ein ArchUnit-Test prüft das. Das generierte
   `*ApiDelegate` implementiert deshalb der Web-Adapter, nicht der Use Case.
 
+### Zeitangaben
+
+- Zeitpunkte werden in UTC gespeichert und übertragen. Das Frontend zeigt sie in der Zeitzone des Browsers an.
+- Spielzeiten zeigt das Frontend immer in der Ortszeit des Kinos (`Europe/Berlin`), weil sie an den Ort gebunden sind.
+  Gäste aus anderen Zeitzonen könnten sich sonst in der Uhrzeit irren.
+- Reine Datumsangaben wie das Geburtsdatum haben keine Zeitzone und werden nicht umgerechnet.
+
 ### Observability
 
 - HTTP-Anfragen und Aufrufe zwischen Modulen erzeugen automatisch Spans. Ein mitgeschickter
@@ -77,6 +93,18 @@ C4Deployment
 - Personenbezogene Daten dürfen nicht in Spans, Metriken oder Logs stehen.
 
 ## 9 Architekturentscheidungen
+
+### REST-Controller API-First generieren
+
+- **Entscheidung:** Der Contract `openapi/openapi.yaml` entsteht zuerst. Das `openapi-generator-maven-plugin` erzeugt
+  daraus bei jedem Build die REST-Controller, die `*ApiDelegate`-Interfaces und die API-Modelle. Von Hand geschrieben
+  wird nur die Implementierung des Delegates im Web-Adapter.
+- **Alternativen:** Bei Code-First entsteht der Contract aus annotierten Controllern, etwa mit springdoc. Er folgt dann
+  der Implementierung, statt sie vorzugeben. Von Hand geschriebene Controller müssten zusätzlich gegen den Contract
+  geprüft werden.
+- **Folge:** Backend und API-Client des Frontends beruhen auf demselben Contract. Generierter Code wird nicht
+  bearbeitet und nicht eingecheckt. Der Contract bleibt bei OpenAPI 3.1.0, weil der eingesetzte Generator 3.2.0
+  ablehnt.
 
 ### Frontend im Dockerfile bauen
 
@@ -109,11 +137,35 @@ C4Deployment
 
 ## 10 Qualitätsanforderungen
 
-Noch offen.
+Die Szenarien beschreiben, was die Anwendung leisten soll. Umgesetzt sind davon bisher nur Q8 und Q10.
+
+| Nr. | Merkmal | Situation | Erwartetes Verhalten | Quelle |
+|---|---|---|---|---|
+| Q1 | Korrektheit | Mehrere Gäste reservieren gleichzeitig denselben freien Platz einer Vorstellung. | Genau eine Anfrage hat Erfolg. Alle anderen erfahren, dass der Platz vergeben ist. | Aufgabe |
+| Q2 | Korrektheit | Ein Gast will einen Platz reservieren, den ein anderer in den letzten fünf Minuten reserviert oder bereits gebucht hat. | Die Reservierung wird abgelehnt. | Aufgabe |
+| Q3 | Korrektheit | Ein Gast schließt die Buchung erst nach Ablauf der fünf Minuten ab. | Die Buchung wird abgelehnt, der Gast wählt erneut einen Platz. | Aufgabe |
+| Q4 | Verlässliche Auskunft | Eine Reservierung läuft ohne Buchung ab. | Der Platz gilt ab diesem Moment als frei und lässt sich wieder reservieren. | Aufgabe |
+| Q5 | Verlässliche Auskunft | Ein Gast ruft den Saalplan auf oder lädt ihn neu. | Jeder Platz wird mit seinem Zustand zu diesem Zeitpunkt angezeigt: frei, reserviert oder gebucht. | Aufgabe |
+| Q6 | Bedienbarkeit | Ein Gast bucht zum ersten Mal. | Er wird durch drei Schritte geführt: Film und Spielzeit, Sitzplatz, persönliche Daten. | Aufgabe |
+| Q7 | Bedienbarkeit | Pflichtangaben fehlen oder sind ungültig. | Die Buchung wird nicht abgeschlossen, der Gast erfährt, welche Angabe fehlt oder falsch ist. | Abgeleitet |
+| Q8 | Betreibbarkeit | Die Anwendung wird auf einem Rechner mit Docker gestartet. | `docker compose up --build` startet sie samt Datenbank ohne weitere Einrichtung. | Aufgabe |
+| Q9 | Datenschutz | Ein Gast gibt persönliche Daten ein. | Die Daten erscheinen weder in Logs noch in Traces oder Metriken. | `AGENTS.md` |
+| Q10 | Wartbarkeit | Eine Änderung verletzt Architekturgrenzen oder senkt die Testabdeckung unter 100 %. | Der Build schlägt fehl. | `AGENTS.md` |
+| Q11 | Bedienbarkeit | Ein Gast bucht mit einem mobilen Endgerät. | Er kann alle Schritte ohne Einschränkung durchführen. | Projektvorgabe |
+
+Die Aufgabe nennt keine Werte für Antwortzeiten, gleichzeitige Nutzer, Verfügbarkeit und Barrierefreiheit. Ein
+bereits geöffneter Saalplan aktualisiert sich nicht von selbst, siehe Kapitel 11.
 
 ## 11 Risiken und technische Schulden
 
-Noch offen.
+### Geöffneter Saalplan kann veraltet sein
+
+- **Risiko:** Der Saalplan zeigt den Stand beim Laden. Reservieren oder buchen andere Gäste danach Plätze oder laufen
+  Reservierungen ab, ist das erst nach dem Neuladen zu sehen.
+- **Auswirkung:** Ein Gast wählt einen Platz, der inzwischen vergeben ist, und wird abgewiesen. Oder er sieht einen
+  wieder freien Platz nicht. Doppelt vergeben wird ein Platz dadurch nicht, das muss der Server verhindern (Q1, Q2).
+- **Umgang:** Bewusst in Kauf genommen. Eine automatische Aktualisierung kann später ergänzt werden, etwa durch
+  regelmäßiges Nachladen.
 
 ## 12 Glossar
 
