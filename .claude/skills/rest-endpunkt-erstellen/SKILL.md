@@ -26,7 +26,8 @@ Vor jeder Implementierung den passenden Test schreiben und fehlschlagen sehen.
 
 1. **Contract:** `openapi/openapi.yaml` anpassen. Der Tag bestimmt den Namen des Delegates (`Order` →
    `OrderApiDelegate`), die `operationId` den Methodennamen.
-2. **Generieren:** `mvn generate-sources`. Code unter `generated` nicht bearbeiten.
+2. **Generieren:** `mvn generate-sources` für das Backend, `npm run generate` in `frontend/` für den API-Client.
+   Code unter `generated` nicht bearbeiten.
 3. **Domain:** Aggregates, Value Objects und Repository-Interface in `domain`.
 4. **Port:** Interface `OrderUseCase` in `application` anlegen oder erweitern, mit `@PrimaryPort` und ohne
    generierte Typen.
@@ -34,7 +35,8 @@ Vor jeder Implementierung den passenden Test schreiben und fehlschlagen sehen.
 6. **Persistenz:** bei Bedarf Liquibase-Changeset und Adapter in `infrastructure.persistence`.
 7. **Delegate:** `OrderApiDelegateImpl` in `infrastructure.web`: Eingabe übersetzen, Use Case aufrufen,
    Antwort übersetzen. Das Übersetzen liegt im `OrderWebMapper`. Bei Commands steht hier `@Transactional`.
-8. **End-to-End:** `*IT` für den Endpunkt, danach `mvn verify`.
+8. **Frontend:** betroffene Oberfläche in `frontend/` anpassen, falls es eine gibt.
+9. **End-to-End:** `*IT` für den Endpunkt, danach `mvn verify` und `npm run verify` in `frontend/`.
 
 ## Bei einem neuen Modul
 

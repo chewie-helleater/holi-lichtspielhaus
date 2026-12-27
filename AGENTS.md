@@ -21,6 +21,7 @@ Tests MÜSSEN vor der Implementierung geschrieben werden (Red-Green-Refactor). A
 Packages MÜSSEN 100% Line- und Branch-Coverage im Jacoco-Report erreichen; ausgenommen ist nur
 generierter Code. Unit-Tests, Controller-Slice-Tests, Repository-Slice-Tests und End-to-End-Integrationstests MÜSSEN für
 betroffene Änderungen vorliegen. ArchUnit-Regeln MÜSSEN die Architekturgrenzen prüfen.
+Für das Frontend gilt dieselbe Coverage, gemessen mit Vitest.
 **Rationale**: Hohe Änderbarkeit und geringe Regressionsrate erfordern reproduzierbare,
 automatisierte Qualitätsnachweise auf allen Ebenen.
 
@@ -110,7 +111,9 @@ sie sind Voraussetzung für nachhaltige Änderbarkeit und messbare Qualität.
 Die folgenden Standards gelten projektweit und sind nicht optional:
 
 - Sprache und Laufzeit: Java 27, Spring Boot, Spring Modulith, Hibernate Validator.
-- API-Vertrag: OpenAPI 3.1.0 mit OpenAPI Generator.
+- API-Vertrag: OpenAPI 3.1.0 mit OpenAPI Generator. Alle Endpunkte liegen unter `/api`.
+- Frontend: React, TypeScript und Vite als eigenständiges npm-Projekt in `frontend/`. Es DARF das Backend nur
+  über den aus dem Contract generierten Client aufrufen. Ausgeliefert wird es im Container des Backends.
 - Persistenz: PostgreSQL ist der Standard und braucht kein Spring-Profil; H2 nur für lokale
   Tests/Entwicklung. Schemaänderungen ausschließlich über Liquibase.
 - Tests: JUnit, WireMock, `@SpringBootTest`, `@WebMvcTest`, `@DataJpaTest`,
@@ -120,7 +123,8 @@ Die folgenden Standards gelten projektweit und sind nicht optional:
   Metriken noch in Logs stehen.
 - Betriebsartefakte: Maven Build, Docker-/docker-compose-Distribution, GitLab CI/CD.
 - Sicherheits- und Qualitätsprüfungen: OWASP Dependency Check, SonarQube, ArchUnit, PMD,
-  Checkstyle, SpotBugs.
+  Checkstyle, SpotBugs; im Frontend ESLint und `npm audit`. Ausgelieferte npm-Pakete DÜRFEN keine bekannten
+  Schwachstellen haben.
 - Schichtgrenzen: `application` und `domain` DÜRFEN keine Typen aus `org.springframework.web..`,
   `org.springframework.http..` oder `infrastructure` verwenden.
 - Transaktionsgrenze: `@Transactional` DARF nicht in `application..` platziert werden;
@@ -136,8 +140,11 @@ freigegeben werden.
 |---|---|
 | Unit- und Slice-Tests | `mvn test` |
 | Alle Tests, Coverage, Checkstyle, PMD, SpotBugs | `mvn verify` |
+| Alle Prüfungen des Frontends (in `frontend/`) | `npm run verify` |
+| Frontend lokal starten (in `frontend/`) | `npm run dev` |
 | Mutationstests (Schwelle 94 %) | `mvn verify -Pmutation-tests` |
 | OWASP Dependency Check (braucht `NVD_API_KEY`) | `mvn verify -Powasp` |
+| Schwachstellen in ausgelieferten npm-Paketen (in `frontend/`) | `npm audit --omit=dev` |
 | SonarQube (braucht einen Server) | `mvn verify sonar:sonar` |
 | Anwendung mit Datenbank starten | `docker compose up --build` |
 
@@ -162,8 +169,9 @@ Integrationstests mit Testcontainers enden auf `IT`, laufen erst in `mvn verify`
    3. `application`
    4. `infrastructure.persistence` mit Liquibase-Changeset
    5. `infrastructure.web`
-   6. End-to-End-Test (`*IT`)
-   7. Dokumentation (Skill `arc42-pflegen`, bei Bedarf `README.md`)
+   6. `frontend`
+   7. End-to-End-Test (`*IT`)
+   8. Dokumentation (Skill `arc42-pflegen`, bei Bedarf `README.md`)
 4. **Verifikation**: Skill `pr-vorbereiten`, bevor ein Branch gemergt oder ein Pull Request erstellt wird.
 
 Kleine Änderungen ohne fachliche Auswirkung brauchen kein Design-Dokument und keinen Plan.

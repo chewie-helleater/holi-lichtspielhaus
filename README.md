@@ -9,6 +9,7 @@ mit ihren persönlichen Daten ab. Die Aufgabenstellung steht in `Kino-Sitzplatzr
 
 - Java 27, Spring Boot 4.2, Spring Modulith, hexagonale Architektur mit jMolecules
 - API-Contract in `openapi/openapi.yaml`, daraus generierte Schnittstellen
+- Frontend mit React, TypeScript und Vite in `frontend/`, API-Client aus dem Contract generiert
 - PostgreSQL mit Liquibase, H2 für Tests
 - OpenTelemetry für Traces und Metriken
 
@@ -17,6 +18,7 @@ Die Entwicklungsregeln stehen in `AGENTS.md`, die Architektur in `arc42/ARC42.md
 ## Voraussetzungen
 
 - JDK 27 und Maven 3.10
+- Node 22.18, 24 oder 26 für die Arbeit am Frontend
 - Docker für den Start mit Docker Compose und für Integrationstests
 
 ## Starten mit Docker Compose
@@ -39,12 +41,20 @@ Die Anwendung braucht eine erreichbare PostgreSQL-Datenbank:
 DB_URL=jdbc:postgresql://localhost:5432/holi_lichtspiel DB_USER=holi_lichtspiel DB_PASSWORD=holi_lichtspiel mvn spring-boot:run
 ```
 
+Das so gestartete Backend zeigt keine Oberfläche. Das Frontend läuft daneben unter http://localhost:5173 und leitet
+`/api` an Port 8080 weiter:
+
+```bash
+cd frontend && npm ci && npm run dev
+```
+
 ## Tests und Build
 
 | Zweck | Befehl |
 |---|---|
 | Unit- und Slice-Tests | `mvn test` |
-| Vollständiger Build mit allen Qualitäts-Gates | `mvn verify` |
+| Backend: vollständiger Build mit allen Qualitäts-Gates | `mvn verify` |
+| Frontend: alle Prüfungen (nach `npm ci` in `frontend/`) | `npm run verify` |
 | Docker-Image bauen | `docker compose build` |
 
 ## Observability

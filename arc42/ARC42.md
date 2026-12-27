@@ -29,11 +29,17 @@ C4Context
 ## 4 Lösungsstrategie
 
 - Modularer Monolith mit Spring Modulith, je Modul hexagonal aufgebaut
-- API-Contract zuerst, Schnittstellen werden daraus generiert
+- API-Contract zuerst, Schnittstellen und API-Client werden daraus generiert
+- Self-Contained System: Oberfläche, Fachlogik und Daten gehören zusammen, das Frontend bleibt herauslösbar
 
 ## 5 Bausteinsicht
 
-Noch keine fachlichen Module. Geplant ist als erstes Modul `reservierung`.
+| Baustein | Aufgabe |
+|---|---|
+| `frontend/` | React-Anwendung, bisher nur mit Startseite und ohne Aufrufe ans Backend. Der API-Client wird bereits generiert. |
+| `src/` | Spring-Boot-Anwendung. Liefert das gebaute Frontend unter `/` aus, Endpunkte liegen unter `/api`. |
+
+Im Backend gibt es noch keine fachlichen Module. Geplant ist als erstes Modul `reservierung`.
 
 ## 6 Laufzeitsicht
 
@@ -44,7 +50,7 @@ Noch keine fachlichen Abläufe.
 ```mermaid
 C4Deployment
     Deployment_Node(compose, "Docker Compose") {
-        Container(app, "sitzplan-api", "Spring Boot, Java 27", "Port 8080")
+        Container(app, "sitzplan-api", "Spring Boot, Java 27, enthält das gebaute React-Frontend", "Port 8080")
         ContainerDb(db, "postgres", "PostgreSQL 16", "Reservierungsdaten")
         Container(lgtm, "otel-lgtm", "OpenTelemetry Collector, Grafana", "Port 3000, nur lokal")
     }
@@ -71,6 +77,22 @@ C4Deployment
 - Personenbezogene Daten dürfen nicht in Spans, Metriken oder Logs stehen.
 
 ## 9 Architekturentscheidungen
+
+### Frontend im Dockerfile bauen
+
+- **Entscheidung:** `frontend/` ist ein eigenständiges npm-Projekt. Eine Node-Stufe im Dockerfile baut es, Spring Boot
+  liefert das Ergebnis aus.
+- **Alternativen:** Das `frontend-maven-plugin` baut alles mit Maven, bindet das Frontend aber daran und wird nicht aktiv
+  gepflegt. Ein eigener Container bringt mehr Betrieb und Routing ohne aktuellen Nutzen.
+- **Folge:** `mvn verify` prüft das Frontend nicht, dafür gibt es `npm run verify`. Zum Herauslösen braucht es
+  einen eigenen Webserver, der `/api` weiterleitet, und Zugriff auf den Contract. CORS ist nicht nötig.
+
+### API-Client mit Hey API
+
+- **Entscheidung:** `@hey-api/openapi-ts` erzeugt den Client aus dem Contract.
+- **Alternativen:** `openapi-typescript` ist nur noch im Wartungsmodus. Der OpenAPI Generator braucht Java, auch in einem
+  später herausgelösten Frontend.
+- **Folge:** Das Werkzeug ist noch vor Version 1.0. Die Version ist deshalb exakt festgelegt.
 
 ### OpenTelemetry über den Starter von Spring Boot
 

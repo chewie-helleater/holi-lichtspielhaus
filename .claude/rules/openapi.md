@@ -11,5 +11,7 @@ paths:
 - Eingaben im Contract einschränken (Pflichtfelder, Längen, Formate, Wertebereiche); daraus entsteht die
   Validierung.
 - Auch Fehlerantworten beschreiben.
+- Alle Pfade gelten relativ zu `/api` (`servers`); `/api` nicht in den Pfaden wiederholen.
 - Nach Änderungen `mvn generate-sources` ausführen. Der Code landet in
-  `holi.lichtspielhaus.reservierung.infrastructure.web.generated`.
+  `holi.lichtspielhaus.reservierung.infrastructure.web.generated`. Den Client des Frontends erzeugt
+  `npm run generate` in `frontend/`.
