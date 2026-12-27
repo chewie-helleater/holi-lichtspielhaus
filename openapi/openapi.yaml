@@ -2,4 +2,6 @@ openapi: 3.1.0
 info:
   title: Holi Lichtspielhaus Online-Platzreservierung
   version: 1.0.0
+servers:
+  - url: /api
 paths: {}

@@ -8,6 +8,8 @@ target/
 
 # Lokale Konfiguration und Geheimnisse
 .env
+.env.local
+.env.*.local
 .claude/settings.local.json
 .claude/.cc-writes/
 CLAUDE.local.md
@@ -16,3 +18,9 @@ CLAUDE.local.md
 .superpowers/
 .worktrees/
 .claude/worktrees/
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/coverage/
+frontend/src/generated/
