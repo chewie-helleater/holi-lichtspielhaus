@@ -1,0 +1,100 @@
+name: CI
+
+on:
+  push:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  MAVEN_ARGS: --batch-mode --no-transfer-progress
+
+jobs:
+  build:
+    name: Build
+    uses: ./.github/workflows/build.yml
+
+  verify:
+    name: Verify
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/maven-einrichten
+        with:
+          artefakt: build
+      # Der Code aus dem Contract liegt schon im Artefakt.
+      - run: mvn verify -Dcodegen.skip=true
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: verify
+          path: |
+            target/
+            !target/*.jar
+            !target/*.jar.original
+          retention-days: 1
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run verify
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: frontend-coverage
+          path: frontend/coverage/
+          if-no-files-found: ignore
+          retention-days: 1
+
+  report:
+    name: Report
+    needs: [build, verify, frontend]
+    # Läuft auch, wenn Verify oder Frontend fehlschlagen
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/maven-einrichten
+        with:
+          artefakt: verify
+      - run: mvn site -Dcodegen.skip=true
+      # Mit pattern statt name: Fehlt das Artefakt, schlägt der Schritt nicht fehl.
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: frontend-coverage
+          path: reports/frontend
+          merge-multiple: true
+      - name: Reports zusammenstellen
+        run: |
+          mkdir -p reports/backend
+          cp -R target/site reports/backend/site
+          for ergebnisse in surefire-reports failsafe-reports; do
+            if [ -d "target/$ergebnisse" ]; then
+              cp -R "target/$ergebnisse" reports/backend/
+            fi
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: reports
+          path: reports/
+          if-no-files-found: error
+          retention-days: 14

@@ -58,6 +58,17 @@ cd frontend && npm ci && npm run dev
 | Frontend: alle Prüfungen (nach `npm ci` in `frontend/`) | `npm run verify` |
 | Docker-Image bauen | `docker compose build` |
 
+## CI mit GitHub Actions
+
+| Auslöser | Workflow | Inhalt | Artefakt |
+|---|---|---|---|
+| jeder Push | `ci.yml` | Build, `mvn verify`, Frontend-Prüfungen, Report | `reports` |
+| Pull Request | `pull-request.yml` | Build, Mutationstests | `mutation-report` |
+| jede Nacht, auch von Hand startbar | `nightly.yml` | OWASP Dependency Check | `owasp-report` |
+
+Der Report entsteht auch, wenn Prüfungen fehlschlagen. Zum Ansehen `reports` herunterladen und
+`backend/site/index.html` öffnen. Der nächtliche Lauf braucht das Repository-Secret `NVD_API_KEY`.
+
 ## Observability
 
 Lokal werden Trace-IDs in die Logs geschrieben, aber keine Daten verschickt. Diese Umgebungsvariablen schalten

@@ -135,6 +135,14 @@ C4Deployment
 - **Grund:** Spring Boot bringt keine Anbindung mit; der Logback-Appender von OpenTelemetry erscheint nur als
   Alpha-Version.
 
+### CI mit GitHub Actions
+
+- **Entscheidung:** Jeder Push löst Build, Prüfungen und Report aus, Pull Requests zusätzlich Mutationstests, der OWASP
+  Dependency Check läuft nachts. Folgejobs übernehmen das `target`-Verzeichnis des Builds als Artefakt.
+- **Grund:** Langsame oder von außen abhängige Prüfungen bremsen so nicht jeden Push.
+- **Folge:** Eine neue Schwachstelle fällt erst in der Nacht auf. Workflows teilen Artefakte nur innerhalb eines Laufs,
+  deshalb baut ein Pull Request noch einmal selbst.
+
 ## 10 Qualitätsanforderungen
 
 Die Szenarien beschreiben, was die Anwendung leisten soll. Umgesetzt sind davon bisher nur Q8 und Q10.

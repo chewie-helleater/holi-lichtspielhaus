@@ -607,6 +607,8 @@
                         <version>${pitest-maven.version}</version>
                         <configuration>
                             <mutationThreshold>${pitest-maven.mutationThreshold}</mutationThreshold>
+                            <!-- Solange es keinen fachlichen Code gibt, gibt es nichts zu mutieren -->
+                            <failWhenNoMutations>false</failWhenNoMutations>
                             <exportLineCoverage>true</exportLineCoverage>
                             <outputFormats>
                                 <outputFormat>XML</outputFormat>

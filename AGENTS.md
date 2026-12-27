@@ -124,7 +124,7 @@ Die folgenden Standards gelten projektweit und sind nicht optional:
 - Observability: OpenTelemetry über Spring Boot und Micrometer; Traces und Metriken gehen per OTLP raus.
   Personenbezogene Daten (Name, Geburtsdatum, E-Mail-Adresse, Telefonnummer) DÜRFEN weder in Spans und
   Metriken noch in Logs stehen.
-- Betriebsartefakte: Maven Build, Docker-/docker-compose-Distribution, GitLab CI/CD.
+- Betriebsartefakte: Maven Build, Docker-/docker-compose-Distribution, GitHub Actions.
 - Sicherheits- und Qualitätsprüfungen: OWASP Dependency Check, SonarQube, ArchUnit, PMD,
   Checkstyle, SpotBugs; im Frontend ESLint und `npm audit`. Ausgelieferte npm-Pakete DÜRFEN keine bekannten
   Schwachstellen haben.

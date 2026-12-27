@@ -1,0 +1,52 @@
+name: Nightly
+
+on:
+  schedule:
+    # Zeitangabe in UTC
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  MAVEN_ARGS: --batch-mode --no-transfer-progress
+
+jobs:
+  owasp:
+    name: OWASP Dependency Check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: NVD_API_KEY prüfen
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+        run: |
+          if [ -z "$NVD_API_KEY" ]; then
+            echo "::error::Das Secret NVD_API_KEY fehlt (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/maven-einrichten
+      # Der erste Abruf der Schwachstellendaten dauert lange, danach werden nur Änderungen geladen.
+      - uses: actions/cache/restore@v6
+        with:
+          path: .owasp-daten
+          key: owasp-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: owasp-
+      - env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+        run: mvn -Powasp org.owasp:dependency-check-maven:check -DdataDirectory="$GITHUB_WORKSPACE/.owasp-daten"
+      # Auch bei gefundenen Schwachstellen speichern, sonst beginnt der nächste Lauf von vorn.
+      - if: ${{ !cancelled() }}
+        uses: actions/cache/save@v6
+        with:
+          path: .owasp-daten
+          key: owasp-${{ github.run_id }}-${{ github.run_attempt }}
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: owasp-report
+          path: target/dependency-check-report.html
+          if-no-files-found: ignore
+          retention-days: 14

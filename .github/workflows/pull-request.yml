@@ -1,0 +1,41 @@
+name: Pull Request
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pull-request-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  MAVEN_ARGS: --batch-mode --no-transfer-progress
+
+jobs:
+  build:
+    name: Build
+    uses: ./.github/workflows/build.yml
+
+  mutation-tests:
+    name: Mutationstests
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/maven-einrichten
+        with:
+          artefakt: build
+      # Nur PITest: "mvn verify -Pmutation-tests" würde die Prüfungen aus ci.yml wiederholen.
+      - run: >-
+          mvn -Pmutation-tests -Dcodegen.skip=true
+          test-compile org.pitest:pitest-maven:mutationCoverage
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: mutation-report
+          path: target/pit-reports/
+          if-no-files-found: ignore
+          retention-days: 14
