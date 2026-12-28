@@ -50,3 +50,18 @@ jobs:
           path: target/dependency-check-report.html
           if-no-files-found: ignore
           retention-days: 14
+
+  npm-audit:
+    name: npm audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+      # Braucht nur package-lock.json, deshalb kein "npm ci"
+      - run: npm audit --omit=dev

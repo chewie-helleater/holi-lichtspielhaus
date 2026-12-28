@@ -1,0 +1,96 @@
+# Dependabot legt wöchentlich Pull Requests für neue Versionen an. Kleine Updates kommen je Ökosystem gesammelt,
+# Major-Updates einzeln.
+version: 2
+
+updates:
+  - package-ecosystem: maven
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '05:00'
+      timezone: Europe/Berlin
+    groups:
+      minor-und-patch:
+        patterns:
+          - '*'
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+      day: monday
+      time: '05:00'
+      timezone: Europe/Berlin
+    groups:
+      minor-und-patch:
+        patterns:
+          - '*'
+        update-types:
+          - minor
+          - patch
+    # Bleibt auf der ältesten unterstützten Node-Version, siehe "engines" in package.json
+    ignore:
+      - dependency-name: '@types/node'
+        update-types:
+          - version-update:semver-major
+
+  - package-ecosystem: github-actions
+    directories:
+      - /
+      - /.github/actions/*
+    schedule:
+      interval: weekly
+      day: monday
+      time: '05:00'
+      timezone: Europe/Berlin
+    groups:
+      minor-und-patch:
+        patterns:
+          - '*'
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '05:00'
+      timezone: Europe/Berlin
+    groups:
+      minor-und-patch:
+        patterns:
+          - '*'
+        update-types:
+          - minor
+          - patch
+    # Neue Major-Versionen von Java und Node betreffen auch pom.xml, Workflows und Vorgaben
+    ignore:
+      - dependency-name: '*'
+        update-types:
+          - version-update:semver-major
+
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '05:00'
+      timezone: Europe/Berlin
+    groups:
+      minor-und-patch:
+        patterns:
+          - '*'
+        update-types:
+          - minor
+          - patch
+    # Eine neue Major-Version von PostgreSQL braucht eine Migration der Daten
+    ignore:
+      - dependency-name: '*'
+        update-types:
+          - version-update:semver-major

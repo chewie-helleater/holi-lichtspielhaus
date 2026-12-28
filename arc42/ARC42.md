@@ -137,8 +137,9 @@ C4Deployment
 
 ### CI mit GitHub Actions
 
-- **Entscheidung:** Jeder Push löst Build, Prüfungen und Report aus, Pull Requests zusätzlich Mutationstests, der OWASP
-  Dependency Check läuft nachts. Folgejobs übernehmen das `target`-Verzeichnis des Builds als Artefakt.
+- **Entscheidung:** Jeder Push löst Build, Prüfungen und Report aus, Pull Requests zusätzlich Mutationstests. OWASP
+  Dependency Check und `npm audit` laufen nachts. Folgejobs übernehmen das `target`-Verzeichnis des Builds als Artefakt.
+  Dependabot schlägt wöchentlich neue Versionen als Pull Requests vor.
 - **Grund:** Langsame oder von außen abhängige Prüfungen bremsen so nicht jeden Push.
 - **Folge:** Eine neue Schwachstelle fällt erst in der Nacht auf. Workflows teilen Artefakte nur innerhalb eines Laufs,
   deshalb baut ein Pull Request noch einmal selbst.
