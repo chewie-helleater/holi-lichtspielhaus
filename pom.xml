@@ -29,14 +29,14 @@
         <jmolecules-bom.version>2026.0.0</jmolecules-bom.version>
         <mapstruct.version>1.6.3</mapstruct.version>
         <lombok-mapstruct-binding.version>0.2.0</lombok-mapstruct-binding.version>
-        <springdoc.version>3.3.0</springdoc.version>
+        <springdoc.version>3.3.1</springdoc.version>
         <logstash-logback-encoder.version>9.0</logstash-logback-encoder.version>
         <spotbugs-annotations.version>4.10.5</spotbugs-annotations.version>
         <archunit.version>1.5.1</archunit.version>
         <wiremock-spring-boot.version>4.4.5</wiremock-spring-boot.version>
 
         <!-- Build-Plugins -->
-        <openapi-generator-maven-plugin.version>7.28.0</openapi-generator-maven-plugin.version>
+        <openapi-generator-maven-plugin.version>7.29.0</openapi-generator-maven-plugin.version>
         <jacoco-maven-plugin.version>0.8.16</jacoco-maven-plugin.version>
         <maven-checkstyle-plugin.version>3.6.0</maven-checkstyle-plugin.version>
         <checkstyle.version>14.5.0</checkstyle.version>
