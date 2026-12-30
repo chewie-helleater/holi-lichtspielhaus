@@ -20,6 +20,7 @@ import org.jmolecules.archunit.JMoleculesArchitectureRules;
 import org.jmolecules.archunit.JMoleculesDddRules;
 import org.jmolecules.ddd.types.Repository;
 import org.junit.jupiter.api.Test;
+import org.mapstruct.Mapper;
 import org.springframework.modulith.core.ApplicationModules;
 
 @AnalyzeClasses(packages = "holi.lichtspielhaus", importOptions = ImportOption.DoNotIncludeTests.class)
@@ -62,6 +63,13 @@ class ArchitectureTest {
             .and().resideOutsideOfPackage("..infrastructure.persistence..")
             .should().dependOnClassesThat().resideInAPackage("..infrastructure.persistence..")
             .orShould().dependOnClassesThat().areAssignableTo(Repository.class)
+            .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule MAPPER_NUTZEN_MAPSTRUCT = classes()
+            .that().resideInAPackage("..infrastructure..")
+            .and().haveSimpleNameEndingWith("Mapper")
+            .should().beAnnotatedWith(Mapper.class)
             .allowEmptyShould(true);
 
     @Test

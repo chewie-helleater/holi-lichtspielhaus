@@ -316,6 +316,11 @@
                             <version>${mapstruct.version}</version>
                         </path>
                     </annotationProcessorPaths>
+                    <compilerArgs>
+                        <arg>-Amapstruct.defaultComponentModel=spring</arg>
+                        <!-- Generierte Mapper sind von Coverage und PITest ausgenommen: vergessene Felder hier melden -->
+                        <arg>-Amapstruct.unmappedTargetPolicy=ERROR</arg>
+                    </compilerArgs>
                 </configuration>
             </plugin>
             <!-- Executions (integration-test, verify) sind im Spring-Boot-Parent vorkonfiguriert -->
@@ -621,7 +626,7 @@
                                 <param>holi.lichtspielhaus.**.*Config</param>
                                 <param>holi.lichtspielhaus.**.*Configuration</param>
                                 <param>holi.lichtspielhaus.**.generated.**.*</param>
-                                <param>holi.lichtspielhaus.**.mapper.**.*Impl</param>
+                                <param>holi.lichtspielhaus.**.*MapperImpl</param>
                             </excludedClasses>
                             <excludedTestClasses>
                                 <param>holi.lichtspielhaus.**.*IT</param>

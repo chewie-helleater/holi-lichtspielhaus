@@ -62,12 +62,13 @@ holi.lichtspielhaus.<modul>              z. B. holi.lichtspielhaus.reservierung
     ├── package-info.java                (@InfrastructureRing)
     ├── web
     │   ├── OrderApiDelegateImpl.java    (implements OrderApiDelegate, ruft OrderUseCase auf)
-    │   ├── OrderWebMapper.java          (API-Modelle <-> Domain)
+    │   ├── OrderWebMapper.java          (MapStruct-Interface: API-Modelle <-> Domain)
     │   └── generated                    (aus dem OpenAPI-Contract, nicht bearbeiten)
     │       ├── api                      (OrderApi, OrderApiController, OrderApiDelegate)
     │       └── model                    (Request- und Response-Modelle)
     └── persistence
         ├── OrderJpaEntity.java
+        ├── OrderPersistenceMapper.java  (MapStruct-Interface: JPA-Entity <-> Domain)
         └── OrderPersistenceAdapter.java
 ```
 

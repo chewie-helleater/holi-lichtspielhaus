@@ -33,7 +33,8 @@ Vor jeder Implementierung den passenden Test schreiben und fehlschlagen sehen.
 5. **Use Case:** `OrderApplicationService` in `application` als reine Integration nach IOSP, package-private.
 6. **Persistenz:** bei Bedarf Liquibase-Changeset und Adapter in `infrastructure.persistence`.
 7. **Delegate:** `OrderApiDelegateImpl` in `infrastructure.web`: Eingabe übersetzen, Use Case aufrufen,
-   Antwort übersetzen. Das Übersetzen liegt im `OrderWebMapper`. Bei Commands steht hier `@Transactional`.
+   Antwort übersetzen. Das Übersetzen liegt im MapStruct-Interface `OrderWebMapper`. Bei Commands steht hier
+   `@Transactional`.
 8. **Frontend:** betroffene Oberfläche in `frontend/` anpassen, falls es eine gibt.
 9. **End-to-End:** `*IT` für den Endpunkt, danach `mvn verify` und `npm run verify` in `frontend/`.
 
