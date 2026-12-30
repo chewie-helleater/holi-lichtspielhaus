@@ -14,7 +14,8 @@ paths:
 - Transport-nahe Datentypen (generierte Modelle, `byte[]`) vor dem Aufruf eines Ports in anwendungsnahe
   Typen überführen.
 - Zeitpunkte in Antworten mit Offset `Z` ausgeben. Eingaben mit anderem Offset in `Instant` umwandeln.
-- Aus `application` nur Interfaces mit `@PrimaryPort` aufrufen, nie deren Implementierungen.
+- Fachlogik nur über die `*UseCase`-Interfaces aufrufen, nie über deren Implementierungen, Repositories oder
+  `infrastructure.persistence`. Das gilt für alle Adapter außer der Persistenz; ein ArchUnit-Test prüft es.
 
 ## Persistenz (`infrastructure.persistence`)
 

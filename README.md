@@ -7,7 +7,7 @@ mit ihren persönlichen Daten ab. Die Aufgabenstellung steht in `Kino-Sitzplatzr
 
 ## Technik
 
-- Java 27, Spring Boot 4.2, Spring Modulith, hexagonale Architektur mit jMolecules
+- Java 27, Spring Boot 4.2, Spring Modulith, Onion-Architektur mit jMolecules
 - API-Contract in `openapi/openapi.yaml`, daraus generierte Schnittstellen
 - Frontend mit React, TypeScript und Vite in `frontend/`, API-Client aus dem Contract generiert
 - PostgreSQL mit Liquibase, H2 für Tests

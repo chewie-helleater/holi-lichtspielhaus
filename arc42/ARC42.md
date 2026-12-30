@@ -37,7 +37,7 @@ C4Context
 
 ## 4 Lösungsstrategie
 
-- Modularer Monolith mit Spring Modulith, je Modul hexagonal aufgebaut
+- Modularer Monolith mit Spring Modulith, je Modul als Onion-Architektur aufgebaut
 - API-Contract zuerst, Schnittstellen und API-Client werden daraus generiert
 - Self-Contained System: Oberfläche, Fachlogik und Daten gehören zusammen, das Frontend bleibt herauslösbar
 
@@ -73,6 +73,9 @@ C4Deployment
 
 ### Schichtgrenzen
 
+- Jedes Modul besteht aus den Ringen `domain`, `application` und `infrastructure`. Abhängigkeiten zeigen nur nach innen;
+  ArchUnit-Tests prüfen das anhand der jMolecules-Annotationen an den Paketen.
+- Innerhalb von `infrastructure` greift nur `persistence` auf Repositories zu, alle anderen Adapter nutzen Use Cases.
 - `domain` und `application` kennen weder Adapter noch Spring Web; ein ArchUnit-Test prüft das. Das generierte
   `*ApiDelegate` implementiert deshalb der Web-Adapter, nicht der Use Case.
 
@@ -93,6 +96,15 @@ C4Deployment
 - Personenbezogene Daten dürfen nicht in Spans, Metriken oder Logs stehen.
 
 ## 9 Architekturentscheidungen
+
+### Onion- statt hexagonaler Architektur
+
+- **Entscheidung:** Module folgen der vereinfachten Onion-Architektur von jMolecules mit drei Ringen. Ports bleiben als
+  Interfaces erhalten, tragen aber keine eigene Annotation.
+- **Alternativen:** Die hexagonale Regel von jMolecules verlangt eine Port-Annotation auch an Daten-Records, die ein Port
+  zurückgibt, und prüft `domain` ohne eigene Markierung nicht.
+- **Folge:** Die Onion-Regel erlaubt Zugriffe zwischen Adaptern und übergeht Klassen ohne Ring. Beides fangen eigene
+  ArchUnit-Regeln ab.
 
 ### REST-Controller API-First generieren
 

@@ -32,9 +32,14 @@ interne Implementierungsdetails ist verboten.
 **Rationale**: Strikte Domänengrenzen begrenzen Seiteneffekte und ermöglichen unabhängige
 Weiterentwicklung.
 
-### IV. Hexagonale Architektur
+### IV. Onion-Architektur
 Fachlogik MUSS im Core liegen und DARF keine technischen Adapter-Details kennen. Ein- und
-Ausgabewege MÜSSEN über Ports modelliert und durch Adapter implementiert werden.
+Ausgabewege MÜSSEN über Ports (Interfaces) modelliert und durch Adapter implementiert werden.
+
+Jedes Modul besteht aus drei Ringen. Abhängigkeiten zeigen nur nach innen: `infrastructure` → `application` → `domain`.
+Jeder Ring MUSS in seiner `package-info.java` mit der passenden jMolecules-Annotation markiert sein; sie gilt auch für
+alle Unterpakete. Innerhalb von `infrastructure` DARF nur `persistence` Repositories verwenden, alle anderen Adapter
+gehen über die Use Cases.
 
 Basispaket ist `holi.lichtspielhaus`; dort liegt die Spring-Boot-Hauptklasse. Jedes direkte
 Unterpaket ist ein Spring-Modulith-Modul und MUSS wie folgt aufgebaut sein (Klassennamen
@@ -42,26 +47,26 @@ beispielhaft):
 
 ```text
 holi.lichtspielhaus.<modul>              z. B. holi.lichtspielhaus.reservierung
-├── application                          <-- @Application (Use Cases: Driving Ports und Implementierungen)
-│   ├── package-info.java                (@Application)
-│   ├── OrderUseCase.java                (@PrimaryPort, Interface: Driving Port)
+├── application                          <-- Application-Ring (Use Cases: Interfaces und Implementierungen)
+│   ├── package-info.java                (@ApplicationRing)
+│   ├── OrderUseCase.java                (Interface: Port für eingehende Adapter)
 │   └── OrderApplicationService.java     (implements OrderUseCase, package-private)
-├── domain                               <-- DDD-Kern (Aggregates, Value Objects, Domain Services)
+├── domain                               <-- Domain-Ring, DDD-Kern (Aggregates, Value Objects, Domain Services)
+│   ├── package-info.java                (@DomainRing)
 │   ├── Order.java                       (implements AggregateRoot)
 │   ├── OrderId.java                     (implements Identifier)
 │   ├── Money.java                       (implements ValueObject)
 │   ├── OrderPricingService.java         (@Service aus jMolecules)
-│   └── OrderRepository.java             (@SecondaryPort, extends Repository: Driven Port)
-└── infrastructure                       <-- Adapter (Web, DB, Messaging)
+│   └── OrderRepository.java             (Interface, extends Repository: Port zur Persistenz)
+└── infrastructure                       <-- Infrastructure-Ring, Adapter (Web, DB, Messaging)
+    ├── package-info.java                (@InfrastructureRing)
     ├── web
-    │   ├── package-info.java            (@PrimaryAdapter)
     │   ├── OrderApiDelegateImpl.java    (implements OrderApiDelegate, ruft OrderUseCase auf)
     │   ├── OrderWebMapper.java          (API-Modelle <-> Domain)
     │   └── generated                    (aus dem OpenAPI-Contract, nicht bearbeiten)
     │       ├── api                      (OrderApi, OrderApiController, OrderApiDelegate)
     │       └── model                    (Request- und Response-Modelle)
     └── persistence
-        ├── package-info.java            (@SecondaryAdapter)
         ├── OrderJpaEntity.java
         └── OrderPersistenceAdapter.java
 ```

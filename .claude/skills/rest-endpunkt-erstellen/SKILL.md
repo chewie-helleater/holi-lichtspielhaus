@@ -29,8 +29,7 @@ Vor jeder Implementierung den passenden Test schreiben und fehlschlagen sehen.
 2. **Generieren:** `mvn generate-sources` für das Backend, `npm run generate` in `frontend/` für den API-Client.
    Code unter `generated` nicht bearbeiten.
 3. **Domain:** Aggregates, Value Objects und Repository-Interface in `domain`.
-4. **Port:** Interface `OrderUseCase` in `application` anlegen oder erweitern, mit `@PrimaryPort` und ohne
-   generierte Typen.
+4. **Port:** Interface `OrderUseCase` in `application` anlegen oder erweitern, ohne generierte Typen.
 5. **Use Case:** `OrderApplicationService` in `application` als reine Integration nach IOSP, package-private.
 6. **Persistenz:** bei Bedarf Liquibase-Changeset und Adapter in `infrastructure.persistence`.
 7. **Delegate:** `OrderApiDelegateImpl` in `infrastructure.web`: Eingabe übersetzen, Use Case aufrufen,

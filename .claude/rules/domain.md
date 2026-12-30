@@ -13,7 +13,7 @@ paths:
 | Entity | implementiert `org.jmolecules.ddd.types.Entity` |
 | Value Object | implementiert `org.jmolecules.ddd.types.ValueObject` |
 | ID eines Aggregates oder einer Entity | implementiert `org.jmolecules.ddd.types.Identifier` |
-| Repository (Driven Port) | Interface, erweitert `org.jmolecules.ddd.types.Repository` |
+| Repository (Port) | Interface, erweitert `org.jmolecules.ddd.types.Repository` |
 | Domain Event | implementiert `org.jmolecules.event.types.DomainEvent` |
 | Domain Service | annotiert mit `org.jmolecules.ddd.annotation.Service` |
 

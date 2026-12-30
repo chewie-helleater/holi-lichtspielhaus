@@ -7,7 +7,7 @@ paths:
 
 Use-Case-Implementierungen sind reine Integrationen nach IOSP.
 
-- Jeder Use Case ist ein Interface mit `@PrimaryPort` (`*UseCase`); die Implementierung ist package-private.
+- Jeder Use Case ist ein Interface (`*UseCase`); die Implementierung ist package-private.
 - Reihenfolge für Commands: **Daten laden → Domain-Objekte erstellen → Validieren → Daten speichern**.
   „Validieren“ meint Regeln über mehrere Objekte hinweg; Invarianten prüft das Domain-Objekt beim Erzeugen.
 - Abfragen laden Daten über einen Port und geben sie zurück.
