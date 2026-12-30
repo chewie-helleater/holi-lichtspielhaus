@@ -179,18 +179,38 @@ nachts. Ausnahme: Der Nutzer verlangt es ausdrücklich.
 
 1. **Design** (`docs/superpowers/specs/`): beschreibt auch die API-Änderung und die betroffenen Module,
    Aggregates, Ports und Adapter.
-2. **Plan** (`docs/superpowers/plans/`): enthält die Aufgaben in der Reihenfolge unten und begründet
-   Ausnahmen von dieser Konstitution.
-3. **Umsetzung** nach TDD, von innen nach außen. Nicht betroffene Schritte entfallen:
-   1. Contract anpassen und `mvn generate-sources` ausführen
-   2. `domain`
-   3. `application`
-   4. `infrastructure.persistence` mit Liquibase-Changeset
-   5. `infrastructure.web`
-   6. `frontend`
-   7. End-to-End-Test (`*IT`)
-   8. Dokumentation (Skill `arc42-pflegen`, bei Bedarf `README.md`)
+2. **Plan** (`docs/superpowers/plans/`): ist nach Anforderungen geschnitten, nicht nach Schichten, und begründet
+   Ausnahmen von dieser Konstitution. Aufbau siehe unten.
+3. **Umsetzung** nach TDD, von außen nach innen (top-down).
 4. **Verifikation**: Skill `pr-vorbereiten`, bevor ein Branch gemergt oder ein Pull Request erstellt wird.
+
+### Aufbau des Plans
+
+1. **Vorbereitung** (ein Task): Branch und Arbeitsordner anlegen, `mvn verify` und `npm run verify` müssen vor der
+   ersten Änderung erfolgreich sein.
+2. **Je Anforderung ein Task**, in der Regel je Endpunkt. Nicht betroffene Schritte entfallen:
+   1. Contract anpassen und Code generieren
+   2. `infrastructure.web` mit Unit-Tests und `@WebMvcTest`, der Use Case ist dabei gemockt
+   3. `application`
+   4. `domain`
+   5. weitere Adapter, z. B. `infrastructure.persistence` mit Liquibase-Changeset
+   6. `frontend`
+   7. End-to-End-Test (`*IT`) mit `@SpringBootTest`, per HTTP durch den Controller
+3. **Dokumentation und Gates** (ein Task): Skill `arc42-pflegen`, bei Bedarf `README.md`, danach Skill `pr-vorbereiten`.
+4. **Gesamtprüfung des Branches** (ein Task): Review aller Änderungen. Nach Korrekturen die Gates wiederholen.
+
+Dabei gilt:
+
+- Jeder Task liefert etwas, das sich ansehen und ausprobieren lässt. Ist eine Anforderung dafür zu groß, wird sie
+  fachlich geteilt, nicht nach Schichten.
+- Keine Tasks auf Vorrat: Gemeinsame Grundlagen wie Fehlerbehandlung oder Tabellen entstehen in dem Task, der sie zuerst
+  braucht, und nur im nötigen Umfang.
+- Braucht ein Schritt Typen einer inneren Schicht, legt er nur deren Signaturen an. Tests in `application` dürfen rot
+  bleiben, bis der Schritt `domain` fertig ist. Tests dafür nicht abschalten.
+- Am Ende jedes Tasks MÜSSEN `mvn verify` und, falls betroffen, `npm run verify` erfolgreich sein. Innerhalb des Tasks
+  genügen die Tests der bearbeiteten Schicht, weil Coverage und Anwendungsstart erst mit allen Schichten stimmen.
+- Nach jedem Task für eine Anforderung anhalten: kurz zeigen, was neu ist und wie man es ausprobiert, und auf die
+  Freigabe des Nutzers warten. Das geht der Vorgabe von superpowers vor, ohne Pause durchzuarbeiten.
 
 Kleine Änderungen ohne fachliche Auswirkung brauchen kein Design-Dokument und keinen Plan.
 
