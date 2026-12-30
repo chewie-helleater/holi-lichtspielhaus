@@ -28,6 +28,11 @@ class ReservierungPersistenceAdapter implements ReservierungRepository {
     }
 
     @Override
+    public Optional<Reservierung> finde(ReservierungId id) {
+        return repository.finde(id.wert()).map(mapper::zuDomain);
+    }
+
+    @Override
     public Optional<Reservierung> findeMitSperre(ReservierungId id) {
         return repository.findeMitSperre(id.wert()).map(mapper::zuDomain);
     }

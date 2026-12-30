@@ -12,6 +12,8 @@ import holi.lichtspielhaus.reservierung.infrastructure.web.generated.model.Buchu
 import holi.lichtspielhaus.reservierung.infrastructure.web.generated.model.NeueReservierung;
 import holi.lichtspielhaus.reservierung.infrastructure.web.generated.model.PlatzStatus;
 import holi.lichtspielhaus.reservierung.infrastructure.web.generated.model.ReservierungAnfrage;
+import holi.lichtspielhaus.reservierung.infrastructure.web.generated.model.ReservierungStatus;
+import holi.lichtspielhaus.reservierung.infrastructure.web.generated.model.Reservierungsstand;
 import holi.lichtspielhaus.reservierung.infrastructure.web.generated.model.Saalplan;
 import holi.lichtspielhaus.reservierung.infrastructure.web.generated.model.Sitzplatz;
 import java.time.Duration;
@@ -100,6 +102,38 @@ class BuchenIT {
     }
 
     @Test
+    void zeigtDenStandVomReservierenBisNachDemBuchen() {
+        NeueReservierung reservierung = reserviere(vorstellung(5));
+        uhr.vor(Duration.ofMinutes(1));
+
+        Reservierungsstand reserviert = lade(reservierung);
+        assertThat(reserviert.getStatus()).isEqualTo(ReservierungStatus.RESERVIERT);
+        assertThat(reserviert.getRestSekunden()).isEqualTo(240);
+        assertThat(reserviert.getPlaetze()).containsExactly(PLATZ);
+
+        buche(reservierung.getReservierungId(), reservierung.getToken());
+        uhr.vor(FUENF_MINUTEN);
+
+        Reservierungsstand gebucht = lade(reservierung);
+        assertThat(gebucht.getStatus()).isEqualTo(ReservierungStatus.GEBUCHT);
+        assertThat(gebucht.getRestSekunden()).isNull();
+    }
+
+    @Test
+    void zeigtNachAblaufOderMitFalschemTokenNichts() {
+        NeueReservierung reservierung = reserviere(vorstellung(6));
+
+        EntityExchangeResult<String> falschesToken = ansehen(reservierung.getReservierungId(), "A".repeat(43));
+        EntityExchangeResult<String> unbekannteId = ansehen(UUID.randomUUID(), reservierung.getToken());
+        assertThat(falschesToken.getStatus().value()).isEqualTo(404);
+        assertThat(unbekannteId.getStatus()).isEqualTo(falschesToken.getStatus());
+
+        uhr.vor(FUENF_MINUTEN);
+        assertThat(ansehen(reservierung.getReservierungId(), reservierung.getToken()).getStatus().value())
+                .isEqualTo(410);
+    }
+
+    @Test
     void lehntBuchungNachAblaufAb() {
         NeueReservierung reservierung = reserviere(vorstellung(2));
 
@@ -176,6 +210,21 @@ class BuchenIT {
                 .body(angaben())
                 .exchange()
                 .expectBody(String.class).returnResult();
+    }
+
+    private EntityExchangeResult<String> ansehen(UUID reservierungId, String token) {
+        return client.get().uri("/api/reservierungen/{id}", reservierungId)
+                .header("Reservierung-Token", token)
+                .exchange()
+                .expectBody(String.class).returnResult();
+    }
+
+    private Reservierungsstand lade(NeueReservierung reservierung) {
+        return client.get().uri("/api/reservierungen/{id}", reservierung.getReservierungId())
+                .header("Reservierung-Token", reservierung.getToken())
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody(Reservierungsstand.class).returnResult().getResponseBody();
     }
 
     private BuchungAnfrage angaben() {

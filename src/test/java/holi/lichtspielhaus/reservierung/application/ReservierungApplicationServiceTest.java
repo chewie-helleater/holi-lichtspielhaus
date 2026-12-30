@@ -152,4 +152,29 @@ class ReservierungApplicationServiceTest {
         assertThatExceptionOfType(VorstellungNichtGefunden.class)
                 .isThrownBy(() -> service.buche(reservierung.getId(), token, ANGABEN));
     }
+
+    @Test
+    void zeigtDieReservierungMitRestdauer() {
+        ZugriffsToken token = ZugriffsToken.neu();
+        Reservierung reservierung = Reservierung.anlegen(token.hash(), ID, BEGINN, PLAETZE, JETZT);
+        when(reservierungRepository.finde(reservierung.getId())).thenReturn(Optional.of(reservierung));
+        when(clock.instant()).thenReturn(JETZT.plusSeconds(60));
+        when(vorstellungPort.finde(ID)).thenReturn(Optional.of(VORSTELLUNG));
+
+        assertThat(service.zeige(reservierung.getId(), token)).isEqualTo(
+                new ReservierungAnsicht(reservierung, VORSTELLUNG, Optional.of(Duration.ofMinutes(4))));
+    }
+
+    @Test
+    void zeigtBeiFalschemTokenOderUnbekannterIdNichts() {
+        Reservierung reservierung = Reservierung.anlegen(ZugriffsToken.neu().hash(), ID, BEGINN, PLAETZE, JETZT);
+        ReservierungId unbekannt = new ReservierungId(UUID.randomUUID());
+        when(reservierungRepository.finde(reservierung.getId())).thenReturn(Optional.of(reservierung));
+        when(reservierungRepository.finde(unbekannt)).thenReturn(Optional.empty());
+
+        for (ReservierungId id : List.of(reservierung.getId(), unbekannt)) {
+            assertThatExceptionOfType(ReservierungNichtGefunden.class)
+                    .isThrownBy(() -> service.zeige(id, ZugriffsToken.neu()));
+        }
+    }
 }

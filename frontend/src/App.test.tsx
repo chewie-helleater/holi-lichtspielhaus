@@ -1,12 +1,17 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { App } from './App';
-import { buche, ladeFilme, ladeSaalplan, reserviere } from './generated';
+import { buche, ladeFilme, ladeReservierung, ladeSaalplan, reserviere } from './generated';
 
 vi.mock('./generated');
 
+const ABGELAUFEN = 'Deine Reservierung ist abgelaufen. Bitte wähle erneut einen Platz.';
+const ZUGRIFF = { reservierungId: 'reservierung-1', token: 'geheim' };
+
 beforeEach(() => {
+  vi.resetAllMocks();
+  sessionStorage.clear();
   vi.mocked(ladeFilme).mockResolvedValue({
     data: [
       {
@@ -28,12 +33,38 @@ beforeEach(() => {
       plaetze: [{ reihe: 1, platz: 1 }],
     },
   } as Awaited<ReturnType<typeof reserviere>>);
-  render(
-    <QueryClientProvider client={new QueryClient()}>
+  zeige();
+});
+
+function zeige() {
+  return render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <App />
     </QueryClientProvider>,
   );
-});
+}
+
+function ladeNeu() {
+  cleanup();
+  zeige();
+}
+
+function stand(status: 'RESERVIERT' | 'GEBUCHT', restSekunden?: number) {
+  return {
+    data: {
+      status,
+      restSekunden,
+      vorstellung: { id: 'vorstellung-1', filmTitel: 'Kaffee auf dem Mond', beginn: '2027-01-15T19:15:00Z' },
+      plaetze: [{ reihe: 1, platz: 1 }],
+    },
+  } as Awaited<ReturnType<typeof ladeReservierung>>;
+}
+
+async function kehreZurueck() {
+  await act(async () => {
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+}
 
 afterEach(() => {
   vi.useRealTimers();
@@ -107,4 +138,134 @@ test('bestätigt die Buchung und beginnt auf Wunsch von vorn', async () => {
 
   fireEvent.click(screen.getByRole('button', { name: 'Neue Buchung' }));
   expect(screen.getByRole('heading', { name: 'Film und Spielzeit wählen' })).toBeInTheDocument();
+});
+
+test('setzt die Reservierung nach dem Neuladen mit der Restzeit des Servers fort', async () => {
+  await reservierePlatz();
+  await screen.findByRole('heading', { name: 'Deine Daten' });
+  expect(JSON.parse(sessionStorage.getItem('reservierung')!)).toEqual(ZUGRIFF);
+
+  vi.mocked(ladeReservierung).mockResolvedValue(stand('RESERVIERT', 120));
+  ladeNeu();
+
+  expect(screen.getByText('Deine Reservierung wird geladen …')).toBeInTheDocument();
+  expect(await screen.findByRole('timer')).toHaveTextContent('Noch 2:00 Minuten reserviert');
+  expect(screen.getByText('Kaffee auf dem Mond, Fr., 15.01., 20:15 Uhr')).toBeInTheDocument();
+  expect(screen.getByText('Reihe 1, Platz 1')).toBeInTheDocument();
+  expect(ladeReservierung).toHaveBeenCalledWith({
+    path: { reservierungId: 'reservierung-1' },
+    headers: { 'Reservierung-Token': 'geheim' },
+    throwOnError: true,
+  });
+});
+
+test('zeigt nach dem Neuladen einer Buchung die Bestätigung, bis eine neue beginnt', async () => {
+  sessionStorage.setItem('reservierung', JSON.stringify(ZUGRIFF));
+  vi.mocked(ladeReservierung).mockResolvedValue(stand('GEBUCHT'));
+  ladeNeu();
+
+  expect(await screen.findByRole('heading', { name: 'Deine Buchung ist bestätigt' })).toBeInTheDocument();
+  expect(sessionStorage.getItem('reservierung')).not.toBeNull();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Neue Buchung' }));
+  expect(sessionStorage.getItem('reservierung')).toBeNull();
+});
+
+test.each(['reservierung-abgelaufen', 'reservierung-nicht-gefunden'])(
+  'beginnt nach dem Neuladen bei %s mit der Filmauswahl',
+  async (name) => {
+    sessionStorage.setItem('reservierung', JSON.stringify(ZUGRIFF));
+    vi.mocked(ladeReservierung).mockRejectedValue({ type: `urn:holi:problem:${name}` });
+    ladeNeu();
+
+    expect(await screen.findByRole('heading', { name: 'Film und Spielzeit wählen' })).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(ABGELAUFEN);
+    expect(sessionStorage.getItem('reservierung')).toBeNull();
+  },
+);
+
+test('behält die Reservierung bei einem Netzfehler nach dem Neuladen und versucht es erneut', async () => {
+  sessionStorage.setItem('reservierung', JSON.stringify(ZUGRIFF));
+  vi.mocked(ladeReservierung).mockRejectedValueOnce(new TypeError('Kein Netz'));
+  ladeNeu();
+
+  expect(await screen.findByText('Deine Reservierung konnte nicht geladen werden.')).toBeInTheDocument();
+  expect(sessionStorage.getItem('reservierung')).not.toBeNull();
+
+  vi.mocked(ladeReservierung).mockResolvedValue(stand('RESERVIERT', 60));
+  fireEvent.click(screen.getByRole('button', { name: 'Erneut versuchen' }));
+  expect(await screen.findByRole('timer')).toHaveTextContent('Noch 1:00 Minuten reserviert');
+});
+
+test('übernimmt bei der Rückkehr in den Vordergrund die Restzeit und behält die Eingaben', async () => {
+  await reservierePlatz();
+  fireEvent.change(await screen.findByLabelText('Name'), { target: { value: 'Erika Beispiel' } });
+
+  vi.mocked(ladeReservierung).mockResolvedValue(stand('RESERVIERT', 120));
+  await kehreZurueck();
+
+  expect(screen.getByRole('timer')).toHaveTextContent('Noch 2:00 Minuten reserviert');
+  expect(screen.getByLabelText('Name')).toHaveValue('Erika Beispiel');
+});
+
+test('fragt nicht nach, wenn die Seite in den Hintergrund geht', async () => {
+  await reservierePlatz();
+  await screen.findByRole('timer');
+
+  vi.spyOn(document, 'visibilityState', 'get').mockReturnValueOnce('hidden');
+  await kehreZurueck();
+
+  expect(ladeReservierung).not.toHaveBeenCalled();
+});
+
+test('führt bei der Rückkehr zu einer gebuchten Reservierung zur Bestätigung', async () => {
+  await reservierePlatz();
+  await screen.findByRole('timer');
+
+  vi.mocked(ladeReservierung).mockResolvedValue(stand('GEBUCHT'));
+  await kehreZurueck();
+
+  expect(screen.getByRole('heading', { name: 'Deine Buchung ist bestätigt' })).toBeInTheDocument();
+});
+
+test('führt bei der Rückkehr zu einer verfallenen Reservierung zur Platzwahl der Vorstellung', async () => {
+  await reservierePlatz();
+  await screen.findByRole('timer');
+
+  vi.mocked(ladeReservierung).mockRejectedValue({ type: 'urn:holi:problem:reservierung-abgelaufen' });
+  await kehreZurueck();
+
+  expect(screen.getByRole('heading', { name: 'Sitzplatz wählen' })).toBeInTheDocument();
+  expect(screen.getByRole('alert')).toHaveTextContent(ABGELAUFEN);
+  expect(sessionStorage.getItem('reservierung')).toBeNull();
+});
+
+test('lässt den Countdown bei der Rückkehr ohne Netz weiterlaufen', async () => {
+  await reservierePlatz();
+  await screen.findByRole('timer');
+
+  vi.mocked(ladeReservierung).mockRejectedValue(new TypeError('Kein Netz'));
+  await kehreZurueck();
+
+  expect(screen.getByRole('timer')).toHaveTextContent(/^Noch [45]:\d\d Minuten reserviert$/);
+  expect(sessionStorage.getItem('reservierung')).not.toBeNull();
+});
+
+test('ignoriert eine verspätete Antwort, wenn die Reservierung inzwischen abgelaufen ist', async () => {
+  await reservierePlatz();
+  await screen.findByRole('timer');
+  let antworte: (antwort: ReturnType<typeof stand>) => void = () => {};
+  vi.mocked(ladeReservierung).mockReturnValue(
+    new Promise((resolve) => {
+      antworte = resolve;
+    }) as unknown as ReturnType<typeof ladeReservierung>,
+  );
+  await kehreZurueck();
+  vi.useFakeTimers({ now: Date.now() + 300_000, toFake: ['Date'] });
+  await kehreZurueck();
+  expect(screen.getByRole('heading', { name: 'Sitzplatz wählen' })).toBeInTheDocument();
+
+  await act(async () => antworte(stand('RESERVIERT', 1)));
+
+  expect(screen.getByRole('heading', { name: 'Sitzplatz wählen' })).toBeInTheDocument();
 });

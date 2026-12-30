@@ -12,9 +12,12 @@ import org.springframework.data.jpa.repository.Query;
 
 interface ReservierungJpaRepository extends JpaRepository<ReservierungJpaEntity, UUID> {
 
-    // Eine Abfrage für beide Tabellen, sonst könnten Reservierung und Plätze aus verschiedenen Ständen stammen
+    // Jeweils eine Abfrage für beide Tabellen, sonst könnten Reservierung und Plätze aus verschiedenen Ständen stammen
     @Query("select r from ReservierungJpaEntity r join fetch r.plaetze where r.vorstellungId = :vorstellungId")
     List<ReservierungJpaEntity> findeZuVorstellung(UUID vorstellungId);
+
+    @Query("select r from ReservierungJpaEntity r join fetch r.plaetze where r.id = :id")
+    Optional<ReservierungJpaEntity> finde(UUID id);
 
     // Ohne join fetch: PostgreSQL lehnt FOR UPDATE mit Outer Join ab
     @Lock(LockModeType.PESSIMISTIC_WRITE)

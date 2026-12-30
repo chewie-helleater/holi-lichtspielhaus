@@ -306,7 +306,7 @@
                             <apiPackage>holi.lichtspielhaus.reservierung.infrastructure.web.generated.api</apiPackage>
                             <modelPackage>holi.lichtspielhaus.reservierung.infrastructure.web.generated.model</modelPackage>
                             <apisToGenerate>Saalplan,Reservierung</apisToGenerate>
-                            <modelsToGenerate>Saalplan,Platzbelegung,PlatzStatus,Sitzplatz,ReservierungAnfrage,NeueReservierung,BuchungAnfrage,Buchung,VorstellungAngaben</modelsToGenerate>
+                            <modelsToGenerate>Saalplan,Platzbelegung,PlatzStatus,Sitzplatz,ReservierungAnfrage,NeueReservierung,BuchungAnfrage,Buchung,VorstellungAngaben,Reservierungsstand,ReservierungStatus</modelsToGenerate>
                         </configuration>
                     </execution>
                 </executions>

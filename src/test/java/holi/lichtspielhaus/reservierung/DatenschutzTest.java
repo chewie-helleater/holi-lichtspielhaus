@@ -65,10 +65,13 @@ class DatenschutzTest {
         buche(id, token, ANFRAGE.replace(GEBURTSDATUM, "1990-05-17x"), status().isBadRequest());
         buche(id, token, ANFRAGE, status().isCreated());
         buche(id, token, ANFRAGE, status().isConflict());
+        String stand = mockMvc.perform(get("/api/reservierungen/{id}", id).header("Reservierung-Token", token))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
 
         List<String> geheim = List.of("Erika", "erika.beispiel", "987654", GEBURTSDATUM, token);
         assertThat(spans()).contains("/reservierungen/{reservierungId}/buchung").doesNotContain(geheim);
         assertThat(ausgabe.getAll()).doesNotContain(geheim);
+        assertThat(stand).contains("GEBUCHT").doesNotContain(geheim);
     }
 
     private void buche(String id, String token, String anfrage, ResultMatcher erwartet) throws Exception {

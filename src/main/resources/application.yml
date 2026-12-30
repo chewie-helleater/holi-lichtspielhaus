@@ -5,6 +5,9 @@ spring:
     url: ${DB_URL}
     username: ${DB_USER}
     password: ${DB_PASSWORD}
+  jackson:
+    # Der Contract kennt fehlende Felder, aber kein null
+    default-property-inclusion: non_null
   jpa:
     open-in-view: false
   mvc:

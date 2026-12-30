@@ -16,6 +16,9 @@ public interface ReservierungUseCase {
      */
     NeueReservierung reserviere(VorstellungId id, Set<Sitzplatz> plaetze);
 
+    /** Bricht mit {@code ReservierungNichtGefunden} oder {@code ReservierungAbgelaufen} ab. */
+    ReservierungAnsicht zeige(ReservierungId id, ZugriffsToken token);
+
     /**
      * Bucht alle Plätze der Reservierung verbindlich.
      *

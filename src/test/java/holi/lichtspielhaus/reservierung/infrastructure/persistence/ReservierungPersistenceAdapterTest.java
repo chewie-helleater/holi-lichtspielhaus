@@ -20,6 +20,7 @@ import java.time.LocalDate;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import org.hibernate.Hibernate;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullSource;
@@ -38,6 +39,9 @@ class ReservierungPersistenceAdapterTest {
     private static final Instant BEGINN = Instant.parse("2027-01-15T19:15:00Z");
     private static final VorstellungId VORSTELLUNG_ID = new VorstellungId(UUID.randomUUID());
     private static final VorstellungId ANDERE_ID = new VorstellungId(UUID.randomUUID());
+
+    @Autowired
+    private ReservierungJpaRepository repository;
 
     @Autowired
     private ReservierungPersistenceAdapter adapter;
@@ -81,10 +85,23 @@ class ReservierungPersistenceAdapterTest {
 
         assertThat(adapter.findeMitSperre(reservierung.getId())).get()
                 .usingRecursiveComparison().isEqualTo(reservierung);
+        entityManager.clear();
+        assertThat(adapter.finde(reservierung.getId())).get()
+                .usingRecursiveComparison().isEqualTo(reservierung);
+    }
+
+    @Test
+    void laedtReservierungSamtPlaetzenOhneOffeneTransaktion() {
+        Reservierung reservierung = legeAn(VORSTELLUNG_ID, JETZT, new Sitzplatz(3, 7), new Sitzplatz(3, 8));
+
+        // Eine Abfrage für alles: Nachladen scheitert ohne Transaktion
+        assertThat(repository.finde(reservierung.getId().wert())).get()
+                .satisfies(entity -> assertThat(Hibernate.isInitialized(entity.getPlaetze())).isTrue());
     }
 
     @Test
     void findetUnbekannteReservierungNicht() {
+        assertThat(adapter.finde(new ReservierungId(UUID.randomUUID()))).isEmpty();
         assertThat(adapter.findeMitSperre(new ReservierungId(UUID.randomUUID()))).isEmpty();
     }
 

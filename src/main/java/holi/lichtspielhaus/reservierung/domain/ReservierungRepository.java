@@ -10,6 +10,8 @@ public interface ReservierungRepository extends Repository<Reservierung, Reservi
     /** Alle gespeicherten Reservierungen der Vorstellung, auch abgelaufene. */
     List<Reservierung> findeZuVorstellung(VorstellungId id);
 
+    Optional<Reservierung> finde(ReservierungId id);
+
     /** Sperrt die Reservierung bis zum Ende der Transaktion. Wer warten musste, bekommt den neuen Stand. */
     Optional<Reservierung> findeMitSperre(ReservierungId id);
 

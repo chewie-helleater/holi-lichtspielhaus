@@ -104,6 +104,45 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+  /reservierungen/{reservierungId}:
+    get:
+      tags: [Reservierung]
+      operationId: ladeReservierung
+      summary: Stand der eigenen Reservierung
+      description: Enthält keine Angaben zum Gast.
+      parameters:
+        - name: reservierungId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/ReservierungToken'
+      responses:
+        '200':
+          description: Reservierung oder Buchung
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reservierungsstand'
+        '400':
+          description: Die Anfrage ist ungültig
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Unbekannte Reservierung oder falsches Token (`urn:holi:problem:reservierung-nicht-gefunden`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '410':
+          description: Die Reservierung ist abgelaufen (`urn:holi:problem:reservierung-abgelaufen`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /reservierungen/{reservierungId}/buchung:
     post:
       tags: [Reservierung]
@@ -306,6 +345,25 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Sitzplatz'
+    Reservierungsstand:
+      type: object
+      required: [status, vorstellung, plaetze]
+      properties:
+        status:
+          $ref: '#/components/schemas/ReservierungStatus'
+        vorstellung:
+          $ref: '#/components/schemas/VorstellungAngaben'
+        plaetze:
+          type: array
+          items:
+            $ref: '#/components/schemas/Sitzplatz'
+        restSekunden:
+          type: integer
+          minimum: 0
+          description: Verbleibende Zeit zum Buchen, fehlt bei `GEBUCHT`
+    ReservierungStatus:
+      type: string
+      enum: [RESERVIERT, GEBUCHT]
     VorstellungAngaben:
       type: object
       required: [id, filmTitel, beginn]

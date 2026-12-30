@@ -46,6 +46,10 @@ test('bucht einen Platz, den andere Gäste erst als reserviert und dann als gebu
     andereSeite.getByRole('button', { name: name!.replace('frei', 'reserviert'), exact: true }),
   ).toBeDisabled();
 
+  await page.reload();
+  await expect(page.getByRole('timer')).toHaveText(/^Noch [45]:\d\d Minuten reserviert$/);
+  await expect(page.getByText(name!.replace(', frei', ''))).toBeVisible();
+
   await page.getByLabel('Name').fill('Erika Beispiel');
   await page.getByLabel('Geburtsdatum').fill('1990-05-17');
   await page.getByLabel('E-Mail-Adresse').fill('erika@example.org');

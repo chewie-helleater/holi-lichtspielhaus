@@ -8,6 +8,7 @@ import holi.lichtspielhaus.reservierung.domain.Sitzplatz;
 import holi.lichtspielhaus.reservierung.domain.Zustimmungen;
 import holi.lichtspielhaus.reservierung.infrastructure.web.generated.model.Buchung;
 import holi.lichtspielhaus.reservierung.infrastructure.web.generated.model.BuchungAnfrage;
+import holi.lichtspielhaus.reservierung.infrastructure.web.generated.model.Reservierungsstand;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
@@ -45,6 +46,12 @@ interface ReservierungWebMapper {
     @Mapping(target = "plaetze", source = "reservierung.plaetze")
     Buchung zuBuchung(ReservierungAnsicht ansicht);
 
+    @Mapping(target = "status", source = "reservierung.status")
+    @Mapping(target = "vorstellung.id", source = "vorstellung.id.wert")
+    @Mapping(target = "plaetze", source = "reservierung.plaetze")
+    @Mapping(target = "restSekunden", source = "restdauer")
+    Reservierungsstand zuStand(ReservierungAnsicht ansicht);
+
     default Optional<String> zuOptional(String wert) {
         return Optional.ofNullable(wert);
     }
@@ -55,5 +62,9 @@ interface ReservierungWebMapper {
 
     default Integer zuGanzenSekunden(Duration dauer) {
         return Math.toIntExact(dauer.toSeconds());
+    }
+
+    default Integer zuGanzenSekunden(Optional<Duration> dauer) {
+        return dauer.map(this::zuGanzenSekunden).orElse(null);
     }
 }

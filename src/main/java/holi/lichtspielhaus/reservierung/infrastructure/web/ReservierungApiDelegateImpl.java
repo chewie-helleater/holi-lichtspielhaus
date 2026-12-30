@@ -9,6 +9,7 @@ import holi.lichtspielhaus.reservierung.infrastructure.web.generated.model.Buchu
 import holi.lichtspielhaus.reservierung.infrastructure.web.generated.model.BuchungAnfrage;
 import holi.lichtspielhaus.reservierung.infrastructure.web.generated.model.NeueReservierung;
 import holi.lichtspielhaus.reservierung.infrastructure.web.generated.model.ReservierungAnfrage;
+import holi.lichtspielhaus.reservierung.infrastructure.web.generated.model.Reservierungsstand;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -28,6 +29,12 @@ class ReservierungApiDelegateImpl implements ReservierungApiDelegate {
     public ResponseEntity<NeueReservierung> reserviere(UUID vorstellungId, ReservierungAnfrage anfrage) {
         return ResponseEntity.status(HttpStatus.CREATED).body(mapper.zuAntwort(reservierungUseCase.reserviere(
                 new VorstellungId(vorstellungId), mapper.zuSitzplaetzen(anfrage.getPlaetze()))));
+    }
+
+    @Override
+    public ResponseEntity<Reservierungsstand> ladeReservierung(UUID reservierungId, String token) {
+        return ResponseEntity.ok(mapper.zuStand(
+                reservierungUseCase.zeige(new ReservierungId(reservierungId), new ZugriffsToken(token))));
     }
 
     @Override

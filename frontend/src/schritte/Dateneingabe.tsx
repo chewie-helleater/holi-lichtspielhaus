@@ -4,7 +4,9 @@ import { buche, type BuchungAnfrage } from '../generated';
 import { Meldung } from '../Meldung';
 import { type Feldfehler, liesAnfrage, pruefe } from '../reservierung/buchungsformular';
 import { fehlertyp } from '../reservierung/fehlertyp';
+import { ladeStand } from '../reservierung/ladeStand';
 import { useRestzeit } from '../reservierung/useRestzeit';
+import { useRueckkehr } from '../reservierung/useRueckkehr';
 import { Buchungsuebersicht } from './Buchungsuebersicht';
 import type { GewaehlteVorstellung } from './FilmAuswahl';
 import type { AktiveReservierung } from './PlatzAuswahl';
@@ -14,9 +16,11 @@ type Eigenschaften = {
   reservierung: AktiveReservierung;
   onAbgelaufen: () => void;
   onGebucht: () => void;
+  /** Neuer Endzeitpunkt, wie ihn der Server nennt. */
+  onRestzeit: (endzeitpunkt: number) => void;
 };
 
-export function Dateneingabe({ vorstellung, reservierung, onAbgelaufen, onGebucht }: Eigenschaften) {
+export function Dateneingabe({ vorstellung, reservierung, onAbgelaufen, onGebucht, onRestzeit }: Eigenschaften) {
   const [feldfehler, setFeldfehler] = useState<Feldfehler>({});
   const [hinweis, setHinweis] = useState<string>();
   const buchung = useMutation({
@@ -47,6 +51,22 @@ export function Dateneingabe({ vorstellung, reservierung, onAbgelaufen, onGebuch
     // Nach einem Buchungsversuch weiß nur der Server, ob die Plätze gebucht oder verfallen sind
     if (buchung.isIdle) {
       onAbgelaufen();
+    }
+  });
+  useRueckkehr(async () => {
+    // Beim Senden kennt gleich die Antwort auf die Buchung den Stand
+    if (buchung.isPending) {
+      return;
+    }
+    // Ohne Antwort läuft der Countdown weiter
+    const stand = await ladeStand(reservierung).catch(() => undefined);
+    switch (stand?.name) {
+      case 'reserviert':
+        return onRestzeit(stand.endzeitpunkt);
+      case 'gebucht':
+        return onGebucht();
+      case 'abgelaufen':
+        return onAbgelaufen();
     }
   });
   const minuten = Math.floor(restzeit / 60);

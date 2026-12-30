@@ -40,6 +40,13 @@ class ReservierungApplicationService implements ReservierungUseCase {
     }
 
     @Override
+    public ReservierungAnsicht zeige(ReservierungId id, ZugriffsToken token) {
+        Reservierung reservierung = reservierungRepository.finde(id).orElseThrow(ReservierungNichtGefunden::new);
+        reservierung.pruefeZugriff(token);
+        return ansicht(reservierung, clock.instant());
+    }
+
+    @Override
     public ReservierungAnsicht buche(ReservierungId id, ZugriffsToken token, Buchungsangaben angaben) {
         Reservierung reservierung = reservierungRepository.findeMitSperre(id)
                 .orElseThrow(ReservierungNichtGefunden::new);
@@ -48,6 +55,10 @@ class ReservierungApplicationService implements ReservierungUseCase {
         Instant jetzt = clock.instant();
         reservierung.buche(angaben, jetzt);
         reservierungRepository.speichere(reservierung);
+        return ansicht(reservierung, jetzt);
+    }
+
+    private ReservierungAnsicht ansicht(Reservierung reservierung, Instant jetzt) {
         VorstellungId vorstellungId = reservierung.getVorstellungId();
         Vorstellung vorstellung = vorstellungPort.finde(vorstellungId)
                 .orElseThrow(() -> new VorstellungNichtGefunden(vorstellungId));

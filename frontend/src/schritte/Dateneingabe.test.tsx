@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { buche } from '../generated';
+import { buche, ladeReservierung } from '../generated';
 import { Dateneingabe } from './Dateneingabe';
 
 vi.mock('../generated');
@@ -38,6 +38,7 @@ function zeige() {
         }}
         onAbgelaufen={onAbgelaufen}
         onGebucht={onGebucht}
+        onRestzeit={vi.fn()}
       />
     </QueryClientProvider>,
   );
@@ -217,6 +218,7 @@ test('sperrt den Button beim Senden und wartet am Ende der Zeit auf die Antwort'
 
   lasseAblaufen();
   expect(onAbgelaufen).not.toHaveBeenCalled();
+  expect(ladeReservierung).not.toHaveBeenCalled();
 
   antworte(GEBUCHT);
   await waitFor(() => expect(onGebucht).toHaveBeenCalledOnce());

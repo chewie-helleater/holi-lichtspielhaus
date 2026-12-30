@@ -53,7 +53,7 @@ C4Context
 | `programm` | Filme und Vorstellungen. Ergänzt beim Start die Vorstellungen der nächsten 14 Tage. |
 | `reservierung` | Saalplan, Reservierungen für fünf Minuten und verbindliche Buchungen. Holt Angaben zur Vorstellung über den eigenen `VorstellungPort`; dessen Adapter ruft `programm` auf. |
 
-Geplant ist als nächstes, eine Reservierung nach dem Neuladen der Seite fortzusetzen.
+Geplant ist als nächstes, eine Reservierung vorzeitig freizugeben.
 
 ## 6 Laufzeitsicht
 
@@ -112,6 +112,20 @@ sequenceDiagram
 
 Bei 404 und 410 wählt der Gast erneut einen Platz. Bei 409 zeigt das Frontend die Bestätigung: Dann ging nur die Antwort
 auf einen früheren Versuch verloren.
+
+### Reservierung fortsetzen
+
+Das Frontend merkt sich ID und Token der Reservierung im `sessionStorage`, sonst nichts. Nach dem Neuladen der Seite und bei
+jeder Rückkehr in den Vordergrund fragt es damit `GET /api/reservierungen/{id}` nach dem Stand:
+
+| Antwort | Folge |
+|---|---|
+| reserviert | Dateneingabe mit der Restzeit des Servers; Eingaben überstehen die Rückkehr, aber nicht das Neuladen |
+| gebucht | Bestätigung |
+| 404 oder 410 | Zugriff vergessen und Platz erneut wählen, nach dem Neuladen beginnend mit dem Film |
+| keine Antwort | Zugriff behalten; der Countdown läuft weiter, nach dem Neuladen lässt sich die Abfrage wiederholen |
+
+Eine neue Buchung verwirft den Zugriff.
 
 ## 7 Verteilungssicht
 
