@@ -30,7 +30,7 @@ TanStack Query, Vitest, Playwright.
 
 | `type`-Name | Status | Exception (`domain`) |
 |---|---|---|
-| `vorstellung-nicht-gefunden` | 404 | `programm`: `VorstellungNichtGefunden` |
+| `vorstellung-nicht-gefunden` | 404 | `VorstellungNichtGefunden` |
 | `platz-vergeben` | 409 | `PlatzBereitsVergeben` |
 | `vorstellung-begonnen` | 409 | `VorstellungBegonnen` |
 | `reservierung-nicht-gefunden` | 404 | `ReservierungNichtGefunden` |
@@ -51,10 +51,11 @@ TanStack Query, Vitest, Playwright.
 - **Generator:** zwei Ausführungen gegen denselben Contract, begrenzt über `apisToGenerate` und `modelsToGenerate`,
   gleicher `output`. In einer Wegwerfkopie erprobt. Neue Modelle immer in `modelsToGenerate` eintragen.
 - **Fehler des Frameworks** übernimmt `spring.mvc.problemdetails.enabled=true`. Je Modul übersetzt ein
-  `@RestControllerAdvice` die eigenen Exceptions; es gilt für alle Controller, daher braucht `reservierung` die
-  Exception von `programm` nicht zu kennen.
+  `@RestControllerAdvice` die eigenen Exceptions. Exceptions überschreiten keine Modulgrenze.
 - **Zwei Use Cases in `programm`** statt des einen `ProgrammUseCase` aus dem Design: `ProgrammUseCase` bleibt intern,
   nur `VorstellungUseCase` ist für andere Module freigegeben. So wird weniger offengelegt.
+- **Modulgrenze über Port und Adapter** (nach Task 3 geändert): `reservierung` nutzt nur seinen `VorstellungPort`,
+  `infrastructure.programm.ProgrammAdapter` ruft `programm` auf.
 - **Status abgeleitet:** `Reservierung` hält `Buchungsangaben` (leer, solange nicht gebucht); `getStatus()` ergibt sich
   daraus. Widersprüchliche Zustände gibt es so nicht. Gespeichert wird die Spalte `status` trotzdem, für das Bulk-Delete.
 - **Kein Fremdschlüssel** von `reservierung` auf `vorstellung`: Die Tabellen gehören verschiedenen Modulen.
@@ -136,26 +137,27 @@ interface SpielplanUseCase { void ergaenzeVorstellungen(); }
 
 **Files**
 - Modify: `openapi/openapi.yaml`, `pom.xml`, `application.yml`, `frontend/src/App.tsx`
-- Create: `B/programm/domain/VorstellungNichtGefunden.java`,
-  `B/programm/application/{VorstellungUseCase,VorstellungErgebnis,VorstellungApplicationService}.java`,
-  `B/programm/infrastructure/web/ProgrammFehlerHandler.java`
+- Create: `B/programm/application/{VorstellungUseCase,VorstellungErgebnis,VorstellungApplicationService}.java`
 - Create: `B/reservierung/{domain,application,infrastructure}/package-info.java`,
-  `B/reservierung/domain/{VorstellungId,Sitzplatz,PlatzStatus,Platzbelegung,Saalplan}.java`,
-  `B/reservierung/application/{SaalplanUseCase,SaalplanApplicationService}.java`,
-  `B/reservierung/infrastructure/web/{SaalplanApiDelegateImpl,SaalplanWebMapper}.java`,
+  `B/reservierung/domain/{VorstellungId,Vorstellung,VorstellungNichtGefunden,Sitzplatz,PlatzStatus,Platzbelegung,Saalplan}.java`,
+  `B/reservierung/application/{SaalplanUseCase,SaalplanApplicationService,VorstellungPort}.java`,
+  `B/reservierung/infrastructure/programm/{ProgrammAdapter,ProgrammMapper}.java`,
+  `B/reservierung/infrastructure/web/{SaalplanApiDelegateImpl,SaalplanWebMapper,ReservierungFehlerHandler}.java`,
   `frontend/src/schritte/PlatzAuswahl.tsx`
 - Test: `reservierung/SaalplanIT.java`
 
 **Interfaces – Produces:**
 ```java
 // programm.application, beide @NamedInterface("api")
-interface VorstellungUseCase { VorstellungErgebnis ladeVorstellung(UUID id); }   // wirft VorstellungNichtGefunden
+interface VorstellungUseCase { Optional<VorstellungErgebnis> findeVorstellung(UUID id); }
 record VorstellungErgebnis(UUID id, String filmTitel, Instant beginn) {}
 // reservierung.domain
+record Vorstellung(VorstellungId id, String filmTitel, Instant beginn) implements ValueObject {}
 record Sitzplatz(int reihe, int platz) implements ValueObject, Comparable<Sitzplatz> {}   // Reihe, dann Platz
 record Platzbelegung(Sitzplatz sitzplatz, PlatzStatus status) {}
 record Saalplan(List<Platzbelegung> belegungen) { static Saalplan leer(); }
 // reservierung.application
+interface VorstellungPort { Optional<Vorstellung> finde(VorstellungId id); }
 interface SaalplanUseCase { Saalplan ladeSaalplan(VorstellungId id); }
 ```
 
@@ -184,10 +186,10 @@ fünf Minuten wieder frei.
 - Create: `db/changelog/002-reservierung.yaml`,
   `B/reservierung/domain/{Reservierung,ReservierungId,ReservierungStatus,ZugriffsToken,TokenHash,ReservierungRepository,PlatzBereitsVergeben,VorstellungBegonnen,ReservierungAbgelaufen}.java`,
   `B/reservierung/application/{ReservierungUseCase,ReservierungApplicationService,NeueReservierung}.java`,
-  `B/reservierung/infrastructure/web/{ReservierungApiDelegateImpl,ReservierungWebMapper,ReservierungFehlerHandler}.java`,
+  `B/reservierung/infrastructure/web/{ReservierungApiDelegateImpl,ReservierungWebMapper}.java`,
   `B/reservierung/infrastructure/persistence/{ReservierungJpaEntity,BelegterPlatz,ReservierungJpaRepository,ReservierungPersistenceMapper,ReservierungPersistenceAdapter}.java`
 - Create: `frontend/src/reservierung/{useRestzeit.ts,fehlertyp.ts}`, `frontend/src/schritte/Dateneingabe.tsx`
-- Modify: Contract, `modelsToGenerate`, `Saalplan`, `SaalplanApplicationService`, `PlatzAuswahl.tsx`, `App.tsx`
+- Modify: Contract, `modelsToGenerate`, `Saalplan`, `SaalplanApplicationService`, `ReservierungFehlerHandler`, `PlatzAuswahl.tsx`, `App.tsx`
 - Test: `reservierung/ReservierenIT.java`
 
 **Interfaces – Produces:**
@@ -282,7 +284,7 @@ void buche(Buchungsangaben angaben, Instant jetzt);
 Optional<Reservierung> findeMitSperre(ReservierungId id); void speichere(Reservierung r);
 // ReservierungUseCase zusätzlich
 ReservierungAnsicht buche(ReservierungId id, ZugriffsToken token, Buchungsangaben angaben);
-record ReservierungAnsicht(Reservierung reservierung, VorstellungErgebnis vorstellung, Optional<Duration> restdauer) {}
+record ReservierungAnsicht(Reservierung reservierung, Vorstellung vorstellung, Optional<Duration> restdauer) {}
 ```
 
 - [ ] **Contract:** `POST /reservierungen/{reservierungId}/buchung`, Tag `Reservierung`, `operationId: buche`,

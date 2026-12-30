@@ -1,14 +1,15 @@
 package holi.lichtspielhaus.reservierung.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.mockito.Mockito.when;
 
-import holi.lichtspielhaus.programm.application.VorstellungErgebnis;
-import holi.lichtspielhaus.programm.application.VorstellungUseCase;
 import holi.lichtspielhaus.reservierung.domain.Saalplan;
+import holi.lichtspielhaus.reservierung.domain.Vorstellung;
 import holi.lichtspielhaus.reservierung.domain.VorstellungId;
+import holi.lichtspielhaus.reservierung.domain.VorstellungNichtGefunden;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -19,27 +20,29 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class SaalplanApplicationServiceTest {
 
-    private static final UUID ID = UUID.fromString("6a3f1b8e-2f64-4e0a-8a57-0c9d5e7b1c02");
+    private static final VorstellungId ID =
+            new VorstellungId(UUID.fromString("6a3f1b8e-2f64-4e0a-8a57-0c9d5e7b1c02"));
 
     @Mock
-    private VorstellungUseCase vorstellungUseCase;
+    private VorstellungPort vorstellungPort;
 
     @InjectMocks
     private SaalplanApplicationService service;
 
     @Test
     void liefertLeerenSaalplan() {
-        when(vorstellungUseCase.ladeVorstellung(ID))
-                .thenReturn(new VorstellungErgebnis(ID, "Der letzte Vorhang", Instant.parse("2027-01-15T19:15:00Z")));
+        when(vorstellungPort.finde(ID)).thenReturn(
+                Optional.of(new Vorstellung(ID, "Der letzte Vorhang", Instant.parse("2027-01-15T19:15:00Z"))));
 
-        assertThat(service.ladeSaalplan(new VorstellungId(ID))).isEqualTo(Saalplan.leer());
+        assertThat(service.ladeSaalplan(ID)).isEqualTo(Saalplan.leer());
     }
 
     @Test
-    void brichtBeiUnbekannterVorstellungAb() {
-        RuntimeException unbekannt = new IllegalStateException("unbekannt");
-        when(vorstellungUseCase.ladeVorstellung(ID)).thenThrow(unbekannt);
+    void lehntUnbekannteVorstellungAb() {
+        when(vorstellungPort.finde(ID)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.ladeSaalplan(new VorstellungId(ID))).isSameAs(unbekannt);
+        assertThatExceptionOfType(VorstellungNichtGefunden.class)
+                .isThrownBy(() -> service.ladeSaalplan(ID))
+                .withMessage("Vorstellung 6a3f1b8e-2f64-4e0a-8a57-0c9d5e7b1c02 gibt es nicht");
     }
 }

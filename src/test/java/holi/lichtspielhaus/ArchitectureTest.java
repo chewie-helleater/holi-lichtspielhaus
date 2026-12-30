@@ -3,6 +3,7 @@ package holi.lichtspielhaus;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
 import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.core.importer.ImportOption;
@@ -53,6 +54,12 @@ class ArchitectureTest {
             .and().resideOutsideOfPackage("..infrastructure.persistence..")
             .should().dependOnClassesThat().resideInAPackage("..infrastructure.persistence..")
             .orShould().dependOnClassesThat().areAssignableTo(Repository.class);
+
+    // Spring Modulith erlaubt jeden Zugriff auf freigegebene Typen; hier darf ihn nur ein Adapter nutzen
+    @ArchTest
+    static final ArchRule ANDERE_MODULE_NUR_UEBER_PORT_UND_ADAPTER = slices()
+            .matching("holi.lichtspielhaus.(*).[application|domain]..")
+            .should().notDependOnEachOther();
 
     @ArchTest
     static final ArchRule MAPPER_NUTZEN_MAPSTRUCT = classes()

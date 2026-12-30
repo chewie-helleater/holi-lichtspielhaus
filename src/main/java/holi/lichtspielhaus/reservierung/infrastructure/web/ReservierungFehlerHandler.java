@@ -1,15 +1,14 @@
-package holi.lichtspielhaus.programm.infrastructure.web;
+package holi.lichtspielhaus.reservierung.infrastructure.web;
 
-import holi.lichtspielhaus.programm.domain.VorstellungNichtGefunden;
+import holi.lichtspielhaus.reservierung.domain.VorstellungNichtGefunden;
 import java.net.URI;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-/** Gilt für alle Controller; andere Module brauchen die Exceptions von {@code programm} daher nicht zu kennen. */
 @RestControllerAdvice
-class ProgrammFehlerHandler {
+class ReservierungFehlerHandler {
 
     @ExceptionHandler
     ProblemDetail behandle(VorstellungNichtGefunden fehler) {

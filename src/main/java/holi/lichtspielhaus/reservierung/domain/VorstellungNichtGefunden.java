@@ -1,4 +1,4 @@
-package holi.lichtspielhaus.programm.domain;
+package holi.lichtspielhaus.reservierung.domain;
 
 import java.io.Serial;
 

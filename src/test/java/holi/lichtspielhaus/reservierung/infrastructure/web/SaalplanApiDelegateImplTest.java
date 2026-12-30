@@ -6,13 +6,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import holi.lichtspielhaus.programm.domain.VorstellungNichtGefunden;
 import holi.lichtspielhaus.reservierung.application.SaalplanUseCase;
 import holi.lichtspielhaus.reservierung.domain.PlatzStatus;
 import holi.lichtspielhaus.reservierung.domain.Platzbelegung;
 import holi.lichtspielhaus.reservierung.domain.Saalplan;
 import holi.lichtspielhaus.reservierung.domain.Sitzplatz;
 import holi.lichtspielhaus.reservierung.domain.VorstellungId;
+import holi.lichtspielhaus.reservierung.domain.VorstellungNichtGefunden;
 import holi.lichtspielhaus.reservierung.infrastructure.web.generated.api.SaalplanApiController;
 import java.util.List;
 import java.util.UUID;
@@ -59,8 +59,8 @@ class SaalplanApiDelegateImplTest {
 
     @Test
     void meldetUnbekannteVorstellung() throws Exception {
-        when(saalplanUseCase.ladeSaalplan(new VorstellungId(ID))).thenThrow(
-                new VorstellungNichtGefunden(new holi.lichtspielhaus.programm.domain.VorstellungId(ID)));
+        when(saalplanUseCase.ladeSaalplan(new VorstellungId(ID)))
+                .thenThrow(new VorstellungNichtGefunden(new VorstellungId(ID)));
 
         mockMvc.perform(get(PFAD, ID))
                 .andExpect(status().isNotFound())

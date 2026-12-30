@@ -25,6 +25,12 @@ paths:
 - Spalten für Zeitpunkte sind `timestamp with time zone`, für reine Datumsangaben `date`.
 - Changesets müssen auf PostgreSQL und H2 laufen.
 
+## Andere Module (`infrastructure.<anderes modul>`)
+
+- Nur hier Use Cases anderer Module aufrufen. Der Adapter implementiert den `*Port` aus `application` und übersetzt das
+  Ergebnis per Mapper in eigene Typen; fremde Typen verlassen das Paket nicht.
+- Je genutztem Modul ein Paket mit dessen Namen, z. B. `reservierung.infrastructure.programm`.
+
 ## Observability
 
 - Eigene Messpunkte nur hier, nie in `domain` oder `application`, und über Micrometer

@@ -30,6 +30,12 @@ automatisierte Qualitätsnachweise auf allen Ebenen.
 Das System MUSS entlang klarer Geschäftsdomänen segmentiert sein. Module oder Services
 DÜRFEN nur über explizite Schnittstellen miteinander kommunizieren; implizite Kopplung über
 interne Implementierungsdetails ist verboten.
+
+Braucht ein Modul ein anderes, MUSS es dafür einen eigenen ausgehenden Port in `application` definieren, der nur eigene
+Typen verwendet. Ein Adapter in `infrastructure.<anderes modul>` implementiert den Port, ruft den freigegebenen Use Case
+auf und übersetzt dessen Ergebnis. `application` und `domain` DÜRFEN keine Typen anderer Module verwenden, auch keine
+freigegebenen; ein ArchUnit-Test prüft das. Auch Exceptions gehören dem Modul, das sie wirft, und DÜRFEN die Modulgrenze
+nicht überschreiten: Ein freigegebener Use Case meldet erwartbare Fälle wie „nicht gefunden“ über seinen Rückgabewert.
 **Rationale**: Strikte Domänengrenzen begrenzen Seiteneffekte und ermöglichen unabhängige
 Weiterentwicklung.
 
@@ -51,7 +57,8 @@ holi.lichtspielhaus.<modul>              z. B. holi.lichtspielhaus.reservierung
 ├── application                          <-- Application-Ring (Use Cases: Interfaces und Implementierungen)
 │   ├── package-info.java                (@ApplicationRing)
 │   ├── OrderUseCase.java                (Interface: Port für eingehende Adapter)
-│   └── OrderApplicationService.java     (implements OrderUseCase, package-private)
+│   ├── OrderApplicationService.java     (implements OrderUseCase, package-private)
+│   └── CustomerPort.java                (Interface: ausgehender Port zu einem anderen Modul)
 ├── domain                               <-- Domain-Ring, DDD-Kern (Aggregates, Value Objects, Domain Services)
 │   ├── package-info.java                (@DomainRing)
 │   ├── Order.java                       (implements AggregateRoot)
@@ -67,6 +74,9 @@ holi.lichtspielhaus.<modul>              z. B. holi.lichtspielhaus.reservierung
     │   └── generated                    (aus dem OpenAPI-Contract, nicht bearbeiten)
     │       ├── api                      (OrderApi, OrderApiController, OrderApiDelegate)
     │       └── model                    (Request- und Response-Modelle)
+    ├── customer                         <-- je genutztem Modul ein Paket
+    │   ├── CustomerAdapter.java         (implements CustomerPort, ruft CustomerUseCase des anderen Moduls auf)
+    │   └── CustomerMapper.java          (MapStruct-Interface: Ergebnis des anderen Moduls -> Domain)
     └── persistence
         ├── OrderJpaEntity.java
         ├── OrderPersistenceMapper.java  (MapStruct-Interface: JPA-Entity <-> Domain)
@@ -77,7 +87,8 @@ Das generierte `OrderApiDelegate` MUSS der Web-Adapter implementieren, nie der U
 einen neuen Endpunkt beschreibt der Skill `rest-endpunkt-erstellen`.
 
 Ports und Events, die andere Module nutzen dürfen, liegen in `application` und MÜSSEN einzeln mit
-`@NamedInterface("api")` am Typ freigegeben werden. Alles andere bleibt modulintern.
+`@NamedInterface("api")` am Typ freigegeben werden. Alles andere bleibt modulintern. Aufrufen DÜRFEN sie nur Adapter in
+`infrastructure` des nutzenden Moduls, siehe Prinzip III.
 
 **Rationale**: Diese Trennung verbessert Testbarkeit, Austauschbarkeit und Wartbarkeit.
 

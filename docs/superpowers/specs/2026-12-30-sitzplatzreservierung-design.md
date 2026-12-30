@@ -71,9 +71,10 @@ nicht sicher durchsetzbar; kommen sie, ist der Zuschnitt neu zu bewerten.
 | `holi.lichtspielhaus.programm` | Filme und Vorstellungen, nur lesend |
 | `holi.lichtspielhaus.reservierung` | Saalplan, Reservieren, Freigeben, Buchen |
 
-`reservierung` ruft `programm` nur über einen mit `@NamedInterface("api")` freigegebenen Use Case auf. Er nimmt eine
-`UUID` und liefert einen Record mit Filmtitel und Beginn der Vorstellung; bei unbekannter Vorstellung wirft er selbst
-(404).
+`reservierung` definiert für Vorstellungen einen eigenen ausgehenden Port (`VorstellungPort`) mit eigenen Typen. Ein
+Adapter in `reservierung.infrastructure.programm` ruft dafür den mit `@NamedInterface("api")` freigegebenen Use Case von
+`programm` auf. Dieser nimmt eine `UUID` und liefert einen Record mit Filmtitel und Beginn oder, bei unbekannter
+Vorstellung, ein leeres Ergebnis. Den Fehler (404) meldet `reservierung` selbst.
 
 Beide Module haben Endpunkte. `programm` braucht deshalb eine eigene Ausführung des OpenAPI-Generators.
 
@@ -88,6 +89,7 @@ Beide Module haben Endpunkte. `programm` braucht deshalb eine eigene Ausführung
 | `ZugriffsToken` | Value Object | 256 Bit aus `SecureRandom`; `toString` gibt den Wert nicht aus |
 | `TokenHash` | Value Object | SHA-256 des Tokens; nur er wird gespeichert. Ein langsames Passwort-Verfahren ist beim zufälligen Token unnötig. |
 | `VorstellungId` | Value Object | Verweis in das Modul `programm` |
+| `Vorstellung` | Value Object | ID, Filmtitel, Beginn; was `reservierung` über eine Vorstellung wissen muss |
 | `Sitzplatz` | Value Object | Reihe 1–10, Platz 1–20 |
 | `ReservierungStatus` | Enum | `RESERVIERT`, `GEBUCHT` |
 | `Gast` | Value Object | Name, Geburtsdatum (`LocalDate`), E-Mail, optional Telefonnummer |
@@ -110,8 +112,8 @@ veralten. Die Oberfläche bekommt das Attribut `status` je Platz aus dem berechn
 
 | Modul | Eingehender Port | Eingehende Adapter | Ausgehender Port → Adapter |
 |---|---|---|---|
-| `programm` | `ProgrammUseCase` (Liste, eine Vorstellung), `SpielplanUseCase` (Vorstellungen anlegen) | `web`, Start-Runner | `FilmRepository`, `VorstellungRepository` → `persistence` |
-| `reservierung` | `ReservierungUseCase` (reservieren, ansehen, freigeben, buchen), `SaalplanUseCase` | `web` | `ReservierungRepository` → `persistence`; `ProgrammUseCase` |
+| `programm` | `ProgrammUseCase` (Liste), `VorstellungUseCase` (eine Vorstellung, für andere Module freigegeben), `SpielplanUseCase` (Vorstellungen anlegen) | `web`, Start-Runner | `FilmRepository`, `VorstellungRepository` → `persistence` |
+| `reservierung` | `ReservierungUseCase` (reservieren, ansehen, freigeben, buchen), `SaalplanUseCase` | `web` | `ReservierungRepository` → `persistence`; `VorstellungPort` → `programm` |
 
 Die Uhrzeit kommt aus einer injizierten `java.time.Clock`. Die Use Cases bleiben reine Integrationen.
 

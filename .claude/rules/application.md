@@ -15,4 +15,6 @@ Use-Case-Implementierungen sind reine Integrationen nach IOSP.
 - Keine Schleifen, Bedingungen oder Berechnungen. Solche Logik gehört in Aggregates oder Value Objects,
   sonst in einen Domain Service.
 - Kein `@Transactional`; die Transaktionsgrenze liegt im eingehenden Adapter.
+- Andere Module nur über einen eigenen ausgehenden Port (`*Port`) ansprechen, der eigene Typen verwendet. Keine Typen
+  anderer Module importieren, auch keine mit `@NamedInterface` freigegebenen.
 - Keine Typen aus `org.springframework.web..` und keine transport-nahen Datentypen.

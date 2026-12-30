@@ -51,7 +51,7 @@ C4Context
 | Modul im Backend | Aufgabe |
 |---|---|
 | `programm` | Filme und Vorstellungen. Ergänzt beim Start die Vorstellungen der nächsten 14 Tage. |
-| `reservierung` | Bisher der Saalplan, noch ohne Reservierungen. Fragt `programm` über den freigegebenen `VorstellungUseCase`, ob es die Vorstellung gibt. |
+| `reservierung` | Bisher der Saalplan, noch ohne Reservierungen. Holt Angaben zur Vorstellung über den eigenen `VorstellungPort`; dessen Adapter ruft `programm` auf. |
 
 Geplant sind als nächstes das Reservieren und Buchen im Modul `reservierung`.
 
@@ -88,8 +88,15 @@ C4Deployment
 
 - Fehler sind `application/problem+json` nach RFC 9457. Fachliche Fehler haben einen eigenen `type`
   (`urn:holi:problem:<name>`), an dem das Frontend sie unterscheidet.
-- Jedes Modul übersetzt seine eigenen Exceptions in einem `@RestControllerAdvice`. Es gilt für alle Controller, sodass
-  andere Module diese Exceptions nicht kennen müssen.
+- Jedes Modul übersetzt seine eigenen Exceptions in einem `@RestControllerAdvice`. Exceptions überschreiten keine
+  Modulgrenze.
+
+### Modulgrenzen
+
+- Ein Modul spricht ein anderes nur über einen eigenen ausgehenden Port in `application` an. Den implementiert ein
+  Adapter in `infrastructure`, der den freigegebenen Use Case aufruft und das Ergebnis in eigene Typen übersetzt.
+- Spring Modulith prüft, dass nur freigegebene Typen genutzt werden. Ein ArchUnit-Test prüft zusätzlich, dass
+  `application` und `domain` gar keine Typen anderer Module kennen.
 
 ### Zeitangaben
 
@@ -117,6 +124,14 @@ C4Deployment
   zurückgibt, und prüft `domain` ohne eigene Markierung nicht.
 - **Folge:** Die Onion-Regel erlaubt Zugriffe zwischen Adaptern und übergeht Klassen ohne Ring. Beides fangen eigene
   ArchUnit-Regeln ab.
+
+### Module über eigene Ports und Adapter verbinden
+
+- **Entscheidung:** Das nutzende Modul definiert den Port mit eigenen Typen, ein Adapter ruft das andere Modul auf.
+- **Alternativen:** Der direkte Aufruf eines freigegebenen Use Case braucht weniger Code, bindet aber `application` und
+  `domain` an die Schnittstelle des anderen Moduls.
+- **Folge:** Ändert sich die Schnittstelle oder wird ein Modul zu einem eigenen Dienst, ist nur der Adapter betroffen.
+  Dafür entstehen je Verbindung ein Port, ein Adapter und ein Mapper.
 
 ### REST-Controller API-First generieren
 
