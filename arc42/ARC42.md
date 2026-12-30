@@ -1,6 +1,6 @@
 # Architekturdokumentation: Online-Sitzplatzreservierung
 
-Stand: Projektgerüst. Kapitel ohne Inhalt werden mit den ersten Features gefüllt.
+Stand: Buchung von der Filmauswahl bis zur Bestätigung umgesetzt.
 
 ## 1 Einführung und Ziele
 
@@ -31,7 +31,7 @@ C4Context
     Person(gast, "Gast", "Reserviert und bucht einen Sitzplatz")
     System(reservierung, "Online-Sitzplatzreservierung", "Spring-Boot-Anwendung")
     System_Ext(otel, "Observability-Plattform", "Empfängt Traces und Metriken")
-    Rel(gast, reservierung, "Nutzt", "HTTP")
+    Rel(gast, reservierung, "Nutzt", "HTTP, im Betrieb HTTPS")
     Rel(reservierung, otel, "Sendet Traces und Metriken", "OTLP/HTTP")
 ```
 
@@ -53,7 +53,28 @@ C4Context
 | `programm` | Filme und Vorstellungen. Ergänzt beim Start die Vorstellungen der nächsten 14 Tage. |
 | `reservierung` | Saalplan, Reservierungen für fünf Minuten und verbindliche Buchungen. Holt Angaben zur Vorstellung über den eigenen `VorstellungPort`; dessen Adapter ruft `programm` auf. |
 
-Eine Reservierung lässt sich vorzeitig freigeben, eine Buchung nicht.
+```mermaid
+C4Component
+    Container(frontend, "Frontend", "React", "Oberfläche im Browser")
+    Container_Boundary(backend, "Backend") {
+        Component(reservierung, "reservierung", "Spring-Modulith-Modul", "Saalplan, Reservierungen, Buchungen")
+        Component(programm, "programm", "Spring-Modulith-Modul", "Filme und Vorstellungen")
+    }
+    ContainerDb(db, "postgres", "PostgreSQL 16", "Daten beider Module")
+    Rel(frontend, reservierung, "Reserviert, bucht, gibt frei", "HTTP /api")
+    Rel(frontend, programm, "Lädt das Programm", "HTTP /api")
+    Rel(reservierung, programm, "Sucht Vorstellungen", "VorstellungPort")
+    Rel(reservierung, db, "Liest und schreibt", "JDBC")
+    Rel(programm, db, "Liest und schreibt", "JDBC")
+```
+
+| Modul | Eingehende Ports | Ausgehende Ports |
+|---|---|---|
+| `programm` | `ProgrammUseCase`, `SpielplanUseCase`, `VorstellungUseCase` (für andere Module freigegeben) | `FilmRepository`, `VorstellungRepository` |
+| `reservierung` | `SaalplanUseCase`, `ReservierungUseCase` | `ReservierungRepository`, `VorstellungPort` |
+
+Aggregate Root in `reservierung` ist die `Reservierung`. Sie umfasst eine Menge von Plätzen; der Contract erlaubt derzeit
+genau einen. Eine Reservierung lässt sich vorzeitig freigeben, eine Buchung nicht.
 
 ## 6 Laufzeitsicht
 
@@ -129,8 +150,8 @@ Eine neue Buchung verwirft den Zugriff.
 
 ### Reservierung freigeben
 
-„Anderen Platz wählen“ löscht die Reservierung samt Plätzen über `DELETE /api/reservierungen/{id}` mit Token. Der Platz ist
-sofort für alle frei. Eine schon gelöschte Reservierung (404) gilt im Frontend als freigegeben; ist sie schon gebucht
+„Anderen Platz wählen“ löscht die Reservierung samt Plätzen über `DELETE /api/reservierungen/{id}` mit Token. Der Platz
+ist sofort für alle frei. Eine schon gelöschte Reservierung (404) gilt im Frontend als freigegeben; ist sie schon gebucht
 (409), zeigt es die Bestätigung.
 
 ## 7 Verteilungssicht
@@ -178,9 +199,14 @@ C4Deployment
   `uk_platz_je_vorstellung`. Die Prüfung im `Saalplan` davor liefert nur im Normalfall eine frühe Antwort.
 - Ob ein Platz frei ist, wird nicht gespeichert, sondern aus den Reservierungen und der Uhrzeit berechnet. Eine
   abgelaufene Reservierung gilt sofort nicht mehr; gelöscht wird sie erst beim nächsten Reservieren.
-- Buchen, Freigeben und das Löschen abgelaufener Reservierungen sperren dieselbe Zeile. Wer zuerst kommt, gewinnt; der andere sieht
-  danach den neuen Stand. Die Uhrzeit liest das Buchen deshalb erst nach dem Warten auf die Sperre.
-- Zu jeder Reservierung gehört ein geheimes Token. Der Server gibt es nur einmal heraus und speichert nur den Hash.
+- Buchen, Freigeben und das Löschen abgelaufener Reservierungen sperren dieselbe Zeile. Wer zuerst kommt, gewinnt; der
+  andere sieht danach den neuen Stand. Die Uhrzeit liest das Buchen deshalb erst nach dem Warten auf die Sperre.
+
+### Zugriff auf eine Reservierung
+
+- Ansehen, Buchen und Freigeben verlangen das geheime Token der Reservierung im Header `Reservierung-Token`. Der Server
+  gibt es nur einmal heraus, beim Reservieren, und speichert nur den Hash.
+- Ein falsches Token führt zur selben Antwort wie eine unbekannte ID.
 
 ### Zeitangaben
 
@@ -196,8 +222,8 @@ C4Deployment
 - Alle Anfragen werden aufgezeichnet. Bei hoher Last lässt sich der Anteil per Umgebungsvariable senken.
 - Logs gehen auf die Konsole und enthalten Trace- und Span-ID.
 - `domain` und `application` kennen weder Micrometer noch OpenTelemetry; ein ArchUnit-Test prüft das.
-- Personenbezogene Daten dürfen nicht in Spans, Metriken oder Logs stehen. `DatenschutzTest` prüft Spans und Logs beim
-  Buchen.
+- Personenbezogene Daten dürfen nicht in Spans, Metriken oder Logs stehen. `DatenschutzTest` prüft das
+  beim Buchen.
 
 ## 9 Architekturentscheidungen
 
@@ -217,6 +243,32 @@ C4Deployment
   `domain` an die Schnittstelle des anderen Moduls.
 - **Folge:** Ändert sich die Schnittstelle oder wird ein Modul zu einem eigenen Dienst, ist nur der Adapter betroffen.
   Dafür entstehen je Verbindung ein Port, ein Adapter und ein Mapper.
+
+### Reservierung als Aggregate Root
+
+- **Entscheidung:** Aggregate Root ist die `Reservierung` mit ihren Plätzen, nicht der Saal.
+- **Alternativen:** Eine `Saalbelegung` je Vorstellung enthielte die Platzregel ganz, ließe aber alle Anfragen einer
+  Vorstellung nacheinander laufen. Ein Aggregat je Platz bräuchte für mehrere Plätze mehrere Aggregate je Transaktion.
+- **Folge:** Reservierungen behindern sich nicht. Dass kein Platz doppelt vergeben wird, reicht über das Aggregat hinaus
+  und braucht die Datenbank. Regeln über mehrere Reservierungen, etwa „keine einzelne Lücke“, wären so nicht sicher
+  durchsetzbar; dann ist der Zuschnitt neu zu bewerten.
+
+### Doppelte Vergabe mit einem Unique Constraint verhindern
+
+- **Entscheidung:** Ein Unique Constraint auf Vorstellung, Reihe und Platz entscheidet bei gleichzeitigen Anfragen.
+- **Alternativen:** Eine Sperre je Vorstellung ließe alle Anfragen nacheinander laufen. Eine Prüfung nur in der Anwendung
+  hat eine Lücke zwischen Prüfen und Speichern.
+- **Folge:** Abgelaufene Reservierungen müssen vor dem Einfügen gelöscht werden. Das geschieht in derselben Transaktion,
+  ein Aufräum-Job ist nicht nötig. Die abgelaufenen Zeilen bleiben bis dahin gespeichert, enthalten aber keine
+  persönlichen Daten.
+
+### Zugriff mit einem Token im Header
+
+- **Entscheidung:** Ein zufälliges Token schützt die Reservierung. Das Frontend hält es im `sessionStorage` und schickt es
+  im Header.
+- **Alternativen:** Nur die ID genügt nicht, weil sie im Pfad steht und damit in Logs und Traces. Ein HttpOnly-Cookie wäre
+  für Schadcode auf der Seite nicht lesbar, macht die Lösung aber aufwendiger.
+- **Folge:** Eine Reservierung übersteht das Neuladen, aber nicht das Schließen des Tabs. Zu den Grenzen siehe Kapitel 11.
 
 ### REST-Controller API-First generieren
 
@@ -280,7 +332,8 @@ C4Deployment
 
 ## 10 Qualitätsanforderungen
 
-Die Szenarien beschreiben, was die Anwendung leisten soll. Umgesetzt sind davon bisher nur Q8 und Q10.
+Die Szenarien beschreiben, was die Anwendung leisten soll. Umgesetzt sind alle; die Nachweise stehen unter der
+Tabelle.
 
 | Nr. | Merkmal | Situation | Erwartetes Verhalten | Quelle |
 |---|---|---|---|---|
@@ -296,6 +349,17 @@ Die Szenarien beschreiben, was die Anwendung leisten soll. Umgesetzt sind davon 
 | Q10 | Wartbarkeit | Eine Änderung verletzt Architekturgrenzen oder senkt die Testabdeckung unter 100 %. | Der Build schlägt fehl. | `AGENTS.md` |
 | Q11 | Bedienbarkeit | Ein Gast bucht mit einem mobilen Endgerät. | Er kann alle Schritte ohne Einschränkung durchführen. | Projektvorgabe |
 
+| Szenario | Nachweis |
+|---|---|
+| Q1, Q2, Q4 | `ReservierenIT` mit 20 parallelen Anfragen auf denselben Platz, `BuchenIT` |
+| Q3 | `BuchenIT`, auch für Buchen gleichzeitig mit dem Verfall |
+| Q5 | `SaalplanTest`, `SaalplanIT`, `BuchenIT` |
+| Q6, Q11 | Browser-Tests in `frontend/e2e`, am Desktop und im Smartphone-Format von Chromium |
+| Q7 | `BuchenTest`, `Dateneingabe.test.tsx` |
+| Q8 | Browser-Tests laufen gegen den mit Docker Compose gestarteten Container |
+| Q9 | `DatenschutzTest` |
+| Q10 | ArchUnit-Tests und Jacoco in `mvn verify` |
+
 Die Aufgabe nennt keine Werte für Antwortzeiten, gleichzeitige Nutzer, Verfügbarkeit und Barrierefreiheit. Ein
 bereits geöffneter Saalplan kann wenige Sekunden alt sein, siehe Kapitel 11.
 
@@ -306,9 +370,45 @@ bereits geöffneter Saalplan kann wenige Sekunden alt sein, siehe Kapitel 11.
 - **Risiko:** Der geöffnete Saalplan wird alle fünf Sekunden neu geladen. Dazwischen, bei fehlendem Netz oder im
   Hintergrund kann er veraltet sein.
 - **Auswirkung:** Ein Gast wählt einen Platz, der inzwischen vergeben ist, und wird abgewiesen. Doppelt vergeben wird
-  ein Platz dadurch nicht, das muss der Server verhindern (Q1, Q2).
+  ein Platz dadurch nicht, das verhindert der Server (Q1, Q2).
 - **Umgang:** Bewusst in Kauf genommen. Benachrichtigungen vom Server wären aktueller, aber aufwendiger.
+
+### Token lässt sich ohne HTTPS mitlesen
+
+- **Risiko:** Die Anwendung selbst spricht nur HTTP. Token und persönliche Daten wären im Netz lesbar.
+- **Auswirkung:** Wer das Token kennt, kann die Reservierung buchen oder freigeben.
+- **Umgang:** Im Betrieb ist HTTPS Voraussetzung, etwa über einen vorgeschalteten Reverse Proxy.
+
+### Schadcode auf der Seite könnte das Token lesen
+
+- **Risiko:** Der `sessionStorage` ist für jedes Skript der Seite lesbar (XSS).
+- **Auswirkung:** Wie oben, begrenzt auf laufende Reservierungen. Zu einer Buchung liefert die API keine persönlichen Daten.
+- **Umgang:** Bewusst in Kauf genommen. Die Seite bindet keine fremden Skripte ein; ein HttpOnly-Cookie würde das Risiko
+  beseitigen.
+
+### Vorstellungen reichen nur 14 Tage
+
+- **Risiko:** Neue Vorstellungen entstehen nur beim Start der Anwendung.
+- **Auswirkung:** Läuft der Container länger als 14 Tage, ist das Programm leer.
+- **Umgang:** Neustart. Eine Verwaltung des Programms ist nicht Teil der Aufgabe.
+
+### Ein Gast kann viele Plätze blockieren
+
+- **Risiko:** Ohne Benutzerkonten lässt sich nicht verlässlich begrenzen, wie viele Reservierungen jemand parallel hält.
+- **Auswirkung:** Plätze sind für jeweils fünf Minuten blockiert.
+- **Umgang:** Bewusst in Kauf genommen.
 
 ## 12 Glossar
 
-Noch offen.
+| Begriff | Bedeutung |
+|---|---|
+| Vorstellung | Ein Film zu einer bestimmten Spielzeit |
+| Spielzeit | Beginn einer Vorstellung in der Ortszeit des Kinos |
+| Sitzplatz | Reihe und Platznummer im Saal |
+| Saalplan | Alle 200 Plätze einer Vorstellung mit ihrem Zustand |
+| frei, reserviert, gebucht | Zustände eines Platzes, berechnet aus den Reservierungen und der Uhrzeit |
+| Reservierung | Hält Plätze einer Vorstellung für fünf Minuten |
+| Verfall | Ende einer Reservierung ohne Buchung; die Plätze sind sofort wieder frei |
+| Freigeben | Vorzeitiges Ende einer Reservierung durch den Gast |
+| Buchung | Verbindlich gewordene Reservierung mit den Angaben des Gastes; verfällt nicht |
+| Token | Geheimer Schlüssel zu einer Reservierung |

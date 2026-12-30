@@ -26,7 +26,7 @@ Vor jeder Implementierung den passenden Test schreiben und fehlschlagen sehen.
 
 1. **Contract:** `openapi/openapi.yaml` anpassen. Der Tag bestimmt den Namen des Delegates (`Order` →
    `OrderApiDelegate`), die `operationId` den Methodennamen.
-2. **Generieren:** `mvn generate-sources` für das Backend, `npm run generate` in `frontend/` für den API-Client.
+2. **Generieren:** Neue Tags und Schemas in `pom.xml` bei der Ausführung des Moduls eintragen. Danach `mvn generate-sources` für das Backend, `npm run generate` in `frontend/` für den API-Client.
    Code unter `generated` nicht bearbeiten.
 3. **Port:** Interface `OrderUseCase` in `application` anlegen oder erweitern, ohne generierte Typen. Domain-Typen in
    seinen Signaturen zunächst ohne Logik anlegen.
@@ -45,11 +45,20 @@ Vor jeder Implementierung den passenden Test schreiben und fehlschlagen sehen.
 ## Bei einem neuen Modul
 
 - `package-info.java` wie im Paketbaum in `AGENTS.md` anlegen.
-- Der Generator schreibt laut `pom.xml` fest nach `holi.lichtspielhaus.reservierung`. Ein weiteres Modul mit
-  Endpunkten braucht eine eigene Generator-Ausführung mit eigenem `apiPackage` und `modelPackage`.
+- Hat das Modul Endpunkte, braucht es in `pom.xml` eine eigene Generator-Ausführung mit eigenem `apiPackage` und
+  `modelPackage`.
 
 ## Wenn ein anderes Modul den Use Case aufruft
+
+Im angebotenen Modul:
 
 - `OrderUseCase` mit `@NamedInterface("api")` freigeben, nicht das ganze Paket.
 - Seine Signaturen enthalten dann keine Typen aus `domain`, sondern eigene Records in `application`, z. B.
   `OrderResult`, ebenfalls mit `@NamedInterface("api")`. Der Modulith-Test meldet Verstöße.
+- Erwartbare Fälle wie „nicht gefunden“ über den Rückgabewert melden, z. B. `Optional`, nicht über eine Exception.
+
+Im nutzenden Modul:
+
+- In `application` einen eigenen Port anlegen, z. B. `OrderPort`, der nur eigene Typen verwendet.
+- Ihn in `infrastructure.order` mit `OrderAdapter` implementieren. Nur dieser ruft `OrderUseCase` auf; `OrderMapper`
+  übersetzt das Ergebnis. Ein ArchUnit-Test meldet Verstöße. Vorbild: `reservierung.infrastructure.programm`.

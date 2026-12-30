@@ -3,7 +3,7 @@
 Gäste wählen Film und Spielzeit, reservieren einen Sitzplatz für fünf Minuten und schließen die Buchung
 mit ihren persönlichen Daten ab. Die Aufgabenstellung steht in `Kino-Sitzplatzreservierung.pdf`.
 
-**Stand:** Projektgerüst mit Build, Qualitäts-Gates und Observability. Fachliche Funktionen fehlen noch.
+**Stand:** Der Ablauf von der Filmauswahl bis zur bestätigten Buchung ist umgesetzt.
 
 ## Technik
 
@@ -32,6 +32,16 @@ docker compose up --build
 | Anwendung | http://localhost:8080 |
 | Zustand der Anwendung | http://localhost:8080/actuator/health |
 | Grafana (Traces und Metriken) | http://localhost:3000 |
+
+Beim ersten Start legt die Anwendung drei erfundene Filme an, bei jedem Start ergänzt sie die Vorstellungen der nächsten
+14 Tage. Läuft der Container länger, hilft ein Neustart:
+
+```bash
+docker compose restart sitzplan-api
+```
+
+Die Anwendung selbst spricht nur HTTP. Im Betrieb gehört ein Reverse Proxy mit HTTPS davor, sonst lassen sich persönliche
+Daten und das Token einer Reservierung mitlesen.
 
 ## Lokal starten
 

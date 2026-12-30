@@ -6,6 +6,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import io.micrometer.core.instrument.Meter;
+import io.micrometer.core.instrument.MeterRegistry;
 import io.opentelemetry.sdk.testing.exporter.InMemorySpanExporter;
 import io.opentelemetry.sdk.trace.SdkTracerProvider;
 import java.util.List;
@@ -50,8 +52,11 @@ class DatenschutzTest {
     @Autowired
     private ObjectProvider<SdkTracerProvider> tracerProvider;
 
+    @Autowired
+    private MeterRegistry metriken;
+
     @Test
-    void persoenlicheDatenUndTokenStehenWederInLogsNochInSpans(CapturedOutput ausgabe) throws Exception {
+    void persoenlicheDatenUndTokenStehenWederInLogsNochInSpansNochInMetriken(CapturedOutput ausgabe) throws Exception {
         String filme = mockMvc.perform(get("/api/filme")).andReturn().getResponse().getContentAsString();
         String vorstellungId = JsonPath.read(filme, "$[0].vorstellungen[-1].id");
         String reservierung = mockMvc.perform(post("/api/vorstellungen/{id}/reservierungen", vorstellungId)
@@ -70,6 +75,7 @@ class DatenschutzTest {
 
         List<String> geheim = List.of("Erika", "erika.beispiel", "987654", GEBURTSDATUM, token);
         assertThat(spans()).contains("/reservierungen/{reservierungId}/buchung").doesNotContain(geheim);
+        assertThat(metriken()).contains("/reservierungen/{reservierungId}/buchung").doesNotContain(geheim);
         assertThat(ausgabe.getAll()).doesNotContain(geheim);
         assertThat(stand).contains("GEBUCHT").doesNotContain(geheim);
     }
@@ -80,6 +86,11 @@ class DatenschutzTest {
                         .contentType(MediaType.APPLICATION_JSON).content(anfrage))
                 .andExpect(erwartet).andReturn().getResponse().getContentAsString();
         assertThat(antwort).doesNotContain("Erika", "erika.beispiel", "987654", GEBURTSDATUM, token);
+    }
+
+    private String metriken() {
+        return metriken.getMeters().stream().map(Meter::getId).map(Meter.Id::toString)
+                .collect(Collectors.joining("\n"));
     }
 
     private String spans() {
