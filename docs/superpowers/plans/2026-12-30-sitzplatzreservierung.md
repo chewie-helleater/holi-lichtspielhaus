@@ -236,7 +236,8 @@ fehlertyp(fehler: unknown): string | undefined                        // Name hi
   vorstellung_id uuid, reihe int, platz int)`, Unique Constraint `uk_platz_je_vorstellung (vorstellung_id, reihe, platz)`.
   - Plätze als `@ElementCollection` von `BelegterPlatz`, nach Reihe und Platz sortiert eingefügt
   - `findeZuVorstellung` lädt Plätze per `join fetch` in einer Abfrage, sonst passen beide Stände evtl. nicht zusammen
-  - `entferneAbgelaufene`: JPQL-Bulk-Delete `status = RESERVIERT and gueltigBis <= :jetzt`, `clearAutomatically = true`
+  - `entferneAbgelaufene`: Bulk-Delete als SQL `status = 'RESERVIERT' and gueltig_bis <= :jetzt`, `clearAutomatically = true`.
+    Kein JPQL: Hibernate würde die Plätze vorab ohne Sperre löschen, auch wenn die Reservierung gerade gebucht wird
   - `legeAn`: `saveAndFlush`; nur die Verletzung von `uk_platz_je_vorstellung` wird `PlatzBereitsVergeben`, anderes geht durch
   - `@DataJpaTest`: Abbildung hin und zurück, abgelaufene weg und gültige noch da, Constraint wird übersetzt, anderer
     `DataIntegrityViolationException` bleibt

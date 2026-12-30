@@ -9,6 +9,8 @@ tags:
     description: Filme und ihre Spielzeiten
   - name: Saalplan
     description: Belegung des Saals
+  - name: Reservierung
+    description: Plätze reservieren
 paths:
   /filme:
     get:
@@ -52,6 +54,52 @@ paths:
                 $ref: '#/components/schemas/Problem'
         '404':
           description: Unbekannte Vorstellung (`urn:holi:problem:vorstellung-nicht-gefunden`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /vorstellungen/{vorstellungId}/reservierungen:
+    post:
+      tags: [Reservierung]
+      operationId: reserviere
+      summary: Plätze einer Vorstellung für fünf Minuten reservieren
+      description: Es werden entweder alle gewünschten Plätze reserviert oder keiner.
+      parameters:
+        - name: vorstellungId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReservierungAnfrage'
+      responses:
+        '201':
+          description: Die Plätze sind reserviert
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NeueReservierung'
+        '400':
+          description: Die Anfrage ist ungültig
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Unbekannte Vorstellung (`urn:holi:problem:vorstellung-nicht-gefunden`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: >-
+            Mindestens ein Platz ist schon vergeben (`urn:holi:problem:platz-vergeben`) oder die Vorstellung hat schon
+            begonnen (`urn:holi:problem:vorstellung-begonnen`)
           content:
             application/problem+json:
               schema:
@@ -109,6 +157,55 @@ components:
     PlatzStatus:
       type: string
       enum: [FREI, RESERVIERT, GEBUCHT]
+    Sitzplatz:
+      type: object
+      required: [reihe, platz]
+      properties:
+        reihe:
+          type: integer
+          minimum: 1
+          maximum: 10
+        platz:
+          type: integer
+          minimum: 1
+          maximum: 20
+    ReservierungAnfrage:
+      type: object
+      required: [plaetze]
+      properties:
+        plaetze:
+          type: array
+          description: Bisher genau ein Platz je Reservierung
+          minItems: 1
+          maxItems: 1
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/Sitzplatz'
+    NeueReservierung:
+      type: object
+      required: [reservierungId, token, gueltigBis, restSekunden, plaetze]
+      properties:
+        reservierungId:
+          type: string
+          format: uuid
+        token:
+          type: string
+          description: Geheimer Schlüssel zur Reservierung. Der Server gibt ihn nur hier heraus.
+          minLength: 43
+          maxLength: 43
+        gueltigBis:
+          type: string
+          format: date-time
+          description: Ende der Reservierung in UTC
+          examples: ['2027-01-15T18:05:00Z']
+        restSekunden:
+          type: integer
+          description: Verbleibende Zeit in ganzen Sekunden, abgerundet. Unabhängig von der Uhr des Browsers.
+          minimum: 0
+        plaetze:
+          type: array
+          items:
+            $ref: '#/components/schemas/Sitzplatz'
     Problem:
       type: object
       description: Fehlerantwort nach RFC 9457

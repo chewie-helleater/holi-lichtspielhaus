@@ -1,5 +1,7 @@
 package holi.lichtspielhaus.reservierung.infrastructure.web;
 
+import holi.lichtspielhaus.reservierung.domain.PlatzBereitsVergeben;
+import holi.lichtspielhaus.reservierung.domain.VorstellungBegonnen;
 import holi.lichtspielhaus.reservierung.domain.VorstellungNichtGefunden;
 import java.net.URI;
 import org.springframework.http.HttpStatus;
@@ -12,9 +14,23 @@ class ReservierungFehlerHandler {
 
     @ExceptionHandler
     ProblemDetail behandle(VorstellungNichtGefunden fehler) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, fehler.getMessage());
-        problem.setType(URI.create("urn:holi:problem:vorstellung-nicht-gefunden"));
-        problem.setTitle("Vorstellung nicht gefunden");
+        return problem(HttpStatus.NOT_FOUND, "vorstellung-nicht-gefunden", "Vorstellung nicht gefunden", fehler);
+    }
+
+    @ExceptionHandler
+    ProblemDetail behandle(PlatzBereitsVergeben fehler) {
+        return problem(HttpStatus.CONFLICT, "platz-vergeben", "Platz bereits vergeben", fehler);
+    }
+
+    @ExceptionHandler
+    ProblemDetail behandle(VorstellungBegonnen fehler) {
+        return problem(HttpStatus.CONFLICT, "vorstellung-begonnen", "Vorstellung schon begonnen", fehler);
+    }
+
+    private ProblemDetail problem(HttpStatus status, String name, String titel, RuntimeException fehler) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, fehler.getMessage());
+        problem.setType(URI.create("urn:holi:problem:" + name));
+        problem.setTitle(titel);
         return problem;
     }
 }

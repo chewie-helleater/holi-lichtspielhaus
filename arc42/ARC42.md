@@ -45,19 +45,46 @@ C4Context
 
 | Baustein | Aufgabe |
 |---|---|
-| `frontend/` | React-Anwendung, bisher mit der Wahl von Film, Spielzeit und Platz. Ruft das Backend über den generierten API-Client auf. |
+| `frontend/` | React-Anwendung, bisher von der Wahl des Films bis zur Reservierung eines Platzes. Ruft das Backend über den generierten API-Client auf. |
 | `src/` | Spring-Boot-Anwendung. Liefert das gebaute Frontend unter `/` aus, Endpunkte liegen unter `/api`. |
 
 | Modul im Backend | Aufgabe |
 |---|---|
 | `programm` | Filme und Vorstellungen. Ergänzt beim Start die Vorstellungen der nächsten 14 Tage. |
-| `reservierung` | Bisher der Saalplan, noch ohne Reservierungen. Holt Angaben zur Vorstellung über den eigenen `VorstellungPort`; dessen Adapter ruft `programm` auf. |
+| `reservierung` | Saalplan und Reservierungen für fünf Minuten. Holt Angaben zur Vorstellung über den eigenen `VorstellungPort`; dessen Adapter ruft `programm` auf. |
 
-Geplant sind als nächstes das Reservieren und Buchen im Modul `reservierung`.
+Geplant ist als nächstes das verbindliche Buchen im Modul `reservierung`.
 
 ## 6 Laufzeitsicht
 
-Noch keine fachlichen Abläufe.
+### Platz reservieren
+
+```mermaid
+sequenceDiagram
+    actor Gast
+    participant F as Frontend
+    participant R as reservierung
+    participant P as programm
+    participant DB as PostgreSQL
+    Gast->>F: wählt Platz und reserviert
+    F->>R: POST /api/vorstellungen/{id}/reservierungen
+    R->>P: Vorstellung suchen
+    P-->>R: Filmtitel, Beginn
+    R->>DB: Reservierungen der Vorstellung laden
+    R->>R: Beginn und freie Plätze prüfen
+    R->>DB: abgelaufene Reservierungen löschen
+    R->>DB: Reservierung und Plätze einfügen
+    alt Platz ist noch frei
+        R-->>F: 201 mit ID, Token und Restzeit
+        F-->>Gast: Countdown
+    else ein anderer Gast war schneller
+        DB-->>R: Unique Constraint verletzt, alles zurückgerollt
+        R-->>F: 409 platz-vergeben
+        F-->>Gast: Hinweis und aktueller Saalplan
+    end
+```
+
+Alle Schritte in `reservierung` laufen in einer Transaktion.
 
 ## 7 Verteilungssicht
 
@@ -97,6 +124,14 @@ C4Deployment
   Adapter in `infrastructure`, der den freigegebenen Use Case aufruft und das Ergebnis in eigene Typen übersetzt.
 - Spring Modulith prüft, dass nur freigegebene Typen genutzt werden. Ein ArchUnit-Test prüft zusätzlich, dass
   `application` und `domain` gar keine Typen anderer Module kennen.
+
+### Gleichzeitige Reservierungen
+
+- Dass ein Platz je Vorstellung nur einmal vergeben ist, garantiert das Unique Constraint
+  `uk_platz_je_vorstellung`. Die Prüfung im `Saalplan` davor liefert nur im Normalfall eine frühe Antwort.
+- Ob ein Platz frei ist, wird nicht gespeichert, sondern aus den Reservierungen und der Uhrzeit berechnet. Eine
+  abgelaufene Reservierung gilt sofort nicht mehr; gelöscht wird sie erst beim nächsten Reservieren.
+- Zu jeder Reservierung gehört ein geheimes Token. Der Server gibt es nur einmal heraus und speichert nur den Hash.
 
 ### Zeitangaben
 

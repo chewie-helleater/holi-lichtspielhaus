@@ -1,18 +1,59 @@
 import { useState } from 'react';
+import { Meldung } from './Meldung';
+import { Dateneingabe } from './schritte/Dateneingabe';
 import { FilmAuswahl, type GewaehlteVorstellung } from './schritte/FilmAuswahl';
-import { PlatzAuswahl } from './schritte/PlatzAuswahl';
+import { type AktiveReservierung, PlatzAuswahl } from './schritte/PlatzAuswahl';
+
+type Schritt =
+  | { name: 'film'; meldung?: string }
+  | { name: 'platz'; vorstellung: GewaehlteVorstellung; meldung?: string }
+  | { name: 'daten'; vorstellung: GewaehlteVorstellung; reservierung: AktiveReservierung };
 
 export function App() {
-  const [vorstellung, setVorstellung] = useState<GewaehlteVorstellung>();
+  const [schritt, setSchritt] = useState<Schritt>({ name: 'film' });
 
   return (
     <main>
       <h1>Holi Lichtspielhaus</h1>
-      {vorstellung ? (
-        <PlatzAuswahl vorstellung={vorstellung} onZurueck={() => setVorstellung(undefined)} />
-      ) : (
-        <FilmAuswahl onAuswahl={setVorstellung} />
-      )}
+      <AktuellerSchritt schritt={schritt} onWechsel={setSchritt} />
     </main>
   );
+}
+
+function AktuellerSchritt({ schritt, onWechsel }: { schritt: Schritt; onWechsel: (schritt: Schritt) => void }) {
+  switch (schritt.name) {
+    case 'film':
+      return (
+        <>
+          {schritt.meldung && <Meldung text={schritt.meldung} />}
+          <FilmAuswahl onAuswahl={(vorstellung) => onWechsel({ name: 'platz', vorstellung })} />
+        </>
+      );
+    case 'platz':
+      return (
+        <PlatzAuswahl
+          vorstellung={schritt.vorstellung}
+          meldung={schritt.meldung}
+          onZurueck={() => onWechsel({ name: 'film' })}
+          onReserviert={(reservierung) =>
+            onWechsel({ name: 'daten', vorstellung: schritt.vorstellung, reservierung })
+          }
+          onBegonnen={() => onWechsel({ name: 'film', meldung: 'Diese Vorstellung hat schon begonnen.' })}
+        />
+      );
+    case 'daten':
+      return (
+        <Dateneingabe
+          vorstellung={schritt.vorstellung}
+          reservierung={schritt.reservierung}
+          onAbgelaufen={() =>
+            onWechsel({
+              name: 'platz',
+              vorstellung: schritt.vorstellung,
+              meldung: 'Deine Reservierung ist abgelaufen. Bitte wähle erneut einen Platz.',
+            })
+          }
+        />
+      );
+  }
 }

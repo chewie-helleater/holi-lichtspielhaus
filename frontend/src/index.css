@@ -43,6 +43,13 @@ button:hover {
   background: var(--akzent);
 }
 
+button:disabled {
+  color: #6b625e;
+  background: #ece6e1;
+  border-color: var(--rand);
+  cursor: not-allowed;
+}
+
 button:focus-visible {
   outline: 3px solid #1f5fa8;
   outline-offset: 2px;
@@ -168,6 +175,26 @@ button:focus-visible {
 
 .legende .platz {
   cursor: default;
+}
+
+.meldung {
+  padding: 0.75rem 1rem;
+  background: #fdeceb;
+  border-left: 4px solid var(--akzent);
+}
+
+.restzeit {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.hauptaktion {
+  margin-top: 1rem;
+}
+
+.hauptaktion:enabled {
+  color: var(--flaeche);
+  background: var(--akzent);
 }
 
 /* Größere Flächen für die Bedienung mit dem Finger */
