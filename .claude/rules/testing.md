@@ -17,5 +17,6 @@ paths:
 
 - Verhalten, das von PostgreSQL abhängt (z. B. Sperren bei parallelen Reservierungen), MUSS ein `*IT` abdecken.
 - WireMock ersetzt externe HTTP-APIs.
-- 100 % Line- und Branch-Coverage in allen Packages (außer generiertem Code), PITest-Schwelle 94 %.
+- 100 % Line- und Branch-Coverage in allen Packages (außer generiertem Code), PITest-Schwelle 94 %
+  (Mutationstests laufen nur in der CI).
   Schwellen und Ausschlüsse nicht aufweichen, um einen Build grün zu bekommen.

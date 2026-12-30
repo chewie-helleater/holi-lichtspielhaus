@@ -9,10 +9,7 @@ description: Prüft die Qualitäts-Gates und stellt die Pflichtnachweise für ei
 2. Gates ausführen:
    - immer `mvn verify`
    - bei Änderungen an `frontend/` oder am Contract zusätzlich `npm run verify` in `frontend/`
-   - bei Änderungen an `domain` oder `application` zusätzlich `mvn verify -Pmutation-tests`
-   - bei Änderungen an Abhängigkeiten in `pom.xml` zusätzlich `mvn verify -Powasp`
-   - bei Änderungen an Abhängigkeiten in `frontend/` zusätzlich dort `npm audit --omit=dev`. Funde in
-     Entwicklungswerkzeugen (`npm audit`) nennen, sie blockieren aber nicht.
+   - Mutationstests, OWASP Dependency Check und `npm audit` NICHT ausführen, sie laufen in der CI
 3. Prüfen, ob Contract, `arc42/ARC42.md` und `README.md` zu den Änderungen passen.
 4. Beschreibung mit den vier Pflichtnachweisen schreiben:
 
@@ -27,7 +24,8 @@ description: Prüft die Qualitäts-Gates und stellt die Pflichtnachweise für ei
 <Begründung für neue Ports, Adapter, Module oder Abweichungen, sonst „keine“>
 
 ## Qualitäts-Gates
-<Ergebnis je Gate; nicht ausgeführte Gates mit Grund nennen>
+<Ergebnis je Gate; nicht ausgeführte Gates mit Grund nennen. Mutationstests: „laufen in der CI dieses Pull Requests“,
+OWASP und npm audit: „laufen nachts in der CI“>
 ```
 
 Schlägt ein Gate fehl, die Ursache beheben oder melden. Pushen und den PR/MR erst auf ausdrücklichen Wunsch erstellen.

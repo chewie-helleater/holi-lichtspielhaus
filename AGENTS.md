@@ -102,6 +102,10 @@ Ablehnungsgrund im Code-Review:
   Dependency Inversion
 - Single Level of Abstraction, Principle of Least Astonishment, Information Hiding
 - Law of Demeter; Tell, Don't Ask; Favor Composition over Inheritance
+- **Keine statischen Methoden**, auch nicht privat oder in Tests: Sie lassen sich nicht ersetzen und erschweren das
+  Testen. Erlaubt sind Factory-Methoden, die den eigenen Typ liefern, Builder sowie Methoden, bei denen Java oder ein
+  Framework `static` verlangt (z. B. `main`, `@BeforeAll`, `@DynamicPropertySource`). Hilfslogik gehört in das
+  passende Objekt oder in eine eigene Klasse.
 - **Separation of Concerns**: Lesen, Parsen, Validieren, Erstellen von Domain-Objekten und
   Persistieren MÜSSEN in getrennten Klassen liegen. Ausgenommen sind Invarianten: Die prüft das
   Domain-Objekt selbst beim Erzeugen.
@@ -152,13 +156,17 @@ freigegeben werden.
 | Report zu Tests und statischer Analyse (`target/site/index.html`) | `mvn clean test site` |
 | Alle Prüfungen des Frontends (in `frontend/`) | `npm run verify` |
 | Frontend lokal starten (in `frontend/`) | `npm run dev` |
-| Mutationstests (Schwelle 94 %) | `mvn verify -Pmutation-tests` |
-| OWASP Dependency Check (braucht `NVD_API_KEY`) | `mvn verify -Powasp` |
-| Schwachstellen in ausgelieferten npm-Paketen (in `frontend/`) | `npm audit --omit=dev` |
+| Nur CI: Mutationstests (Schwelle 94 %) | `mvn verify -Pmutation-tests` |
+| Nur CI: OWASP Dependency Check (braucht `NVD_API_KEY`) | `mvn verify -Powasp` |
+| Nur CI: Schwachstellen in ausgelieferten npm-Paketen (in `frontend/`) | `npm audit --omit=dev` |
 | SonarQube (braucht einen Server) | `mvn verify sonar:sonar` |
 | Anwendung mit Datenbank starten | `docker compose up --build` |
 
 Integrationstests mit Testcontainers enden auf `IT`, laufen erst in `mvn verify` und brauchen Docker.
+
+Agenten DÜRFEN die mit „Nur CI“ gekennzeichneten Prüfungen NICHT selbst starten, auch nicht in Plänen, Subagenten oder
+zur Verifikation. Sie laufen nachträglich in GitHub Actions: Mutationstests bei jedem Pull Request, die beiden anderen
+nachts. Ausnahme: Der Nutzer verlangt es ausdrücklich.
 
 ## Dokumentation
 - `arc42/ARC42.md`: Architekturdokumentation nach arc42. Bei jedem Schritt ist zu prüfen, ob hier

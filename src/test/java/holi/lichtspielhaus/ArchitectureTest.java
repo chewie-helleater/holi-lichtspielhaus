@@ -1,21 +1,15 @@
 package holi.lichtspielhaus;
 
-import static com.tngtech.archunit.base.DescribedPredicate.describe;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
-import com.tngtech.archunit.core.domain.JavaClass;
-import com.tngtech.archunit.core.domain.JavaPackage;
+import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
-import java.util.Optional;
-import java.util.stream.Stream;
-import org.jmolecules.architecture.onion.simplified.ApplicationRing;
-import org.jmolecules.architecture.onion.simplified.DomainRing;
-import org.jmolecules.architecture.onion.simplified.InfrastructureRing;
 import org.jmolecules.archunit.JMoleculesArchitectureRules;
 import org.jmolecules.archunit.JMoleculesDddRules;
 import org.jmolecules.ddd.types.Repository;
@@ -53,7 +47,7 @@ class ArchitectureTest {
             .that().resideInAPackage("holi.lichtspielhaus.*..")
             .and().resideOutsideOfPackage("..generated..")
             .and().doNotHaveSimpleName("package-info")
-            .should(ArchCondition.from(describe("in einem Ring liegen", ArchitectureTest::liegtInEinemRing)))
+            .should(ArchCondition.from(new LiegtInEinemRing()))
             .allowEmptyShould(true);
 
     // Innerhalb des Infrastruktur-Rings erlaubt die Onion-Regel jeden Zugriff
@@ -72,21 +66,18 @@ class ArchitectureTest {
             .should().beAnnotatedWith(Mapper.class)
             .allowEmptyShould(true);
 
+    // Ausgenommen: main und vom Compiler oder von Lombok erzeugte Methoden
+    @ArchTest
+    static final ArchRule STATISCH_NUR_FACTORIES_UND_BUILDER = methods()
+            .that().areStatic()
+            .and().doNotHaveModifier(JavaModifier.SYNTHETIC)
+            .and().haveNameNotMatching("main|\\$.*")
+            .and().areDeclaredInClassesThat().resideOutsideOfPackage("..generated..")
+            .should(ArchCondition.from(new IstFactoryOderBuilder()))
+            .allowEmptyShould(true);
+
     @Test
     void modulstrukturIstGueltig() {
         ApplicationModules.of(ReservierungApplication.class).verify();
-    }
-
-    // Die Annotation an einem Paket gilt auch für dessen Unterpakete
-    private static boolean liegtInEinemRing(JavaClass klasse) {
-        return Stream.iterate(Optional.of(klasse.getPackage()), Optional::isPresent, paket -> paket.get().getParent())
-                .map(Optional::get)
-                .anyMatch(ArchitectureTest::istRing);
-    }
-
-    private static boolean istRing(JavaPackage paket) {
-        return paket.isAnnotatedWith(DomainRing.class)
-                || paket.isAnnotatedWith(ApplicationRing.class)
-                || paket.isAnnotatedWith(InfrastructureRing.class);
     }
 }
