@@ -5,3 +5,6 @@ databaseChangeLog:
   - include:
       file: 002-reservierung.yaml
       relativeToChangelogFile: true
+  - include:
+      file: 003-buchung.yaml
+      relativeToChangelogFile: true

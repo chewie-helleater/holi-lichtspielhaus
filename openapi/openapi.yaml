@@ -10,7 +10,7 @@ tags:
   - name: Saalplan
     description: Belegung des Saals
   - name: Reservierung
-    description: Plätze reservieren
+    description: Plätze reservieren und buchen
 paths:
   /filme:
     get:
@@ -104,7 +104,69 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+  /reservierungen/{reservierungId}/buchung:
+    post:
+      tags: [Reservierung]
+      operationId: buche
+      summary: Eine Reservierung verbindlich buchen
+      description: Gebucht werden immer alle Plätze der Reservierung.
+      parameters:
+        - name: reservierungId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/ReservierungToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BuchungAnfrage'
+      responses:
+        '201':
+          description: Die Plätze sind verbindlich gebucht
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Buchung'
+        '400':
+          description: Die Anfrage ist ungültig (bei fachlichen Fehlern `urn:holi:problem:angaben-ungueltig`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Unbekannte Reservierung oder falsches Token (`urn:holi:problem:reservierung-nicht-gefunden`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Die Reservierung ist schon gebucht (`urn:holi:problem:bereits-gebucht`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '410':
+          description: Die Reservierung ist abgelaufen (`urn:holi:problem:reservierung-abgelaufen`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 components:
+  parameters:
+    ReservierungToken:
+      name: Reservierung-Token
+      in: header
+      required: true
+      description: Geheimer Schlüssel aus der Antwort auf das Reservieren
+      schema:
+        type: string
+        minLength: 43
+        maxLength: 43
+        pattern: '^[A-Za-z0-9_-]{43}$'
   schemas:
     Film:
       type: object
@@ -206,6 +268,58 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Sitzplatz'
+    BuchungAnfrage:
+      type: object
+      required: [name, geburtsdatum, email, agbAkzeptiert, datenschutzAkzeptiert, newsletter]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+          pattern: '^.*\S.*$'
+        geburtsdatum:
+          type: string
+          format: date
+          description: Liegt in der Vergangenheit
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        telefonnummer:
+          type: string
+          pattern: '^[+0-9 ()/-]{5,30}$'
+        agbAkzeptiert:
+          type: boolean
+          description: Muss für eine Buchung `true` sein
+        datenschutzAkzeptiert:
+          type: boolean
+          description: Muss für eine Buchung `true` sein
+        newsletter:
+          type: boolean
+    Buchung:
+      type: object
+      required: [vorstellung, plaetze]
+      properties:
+        vorstellung:
+          $ref: '#/components/schemas/VorstellungAngaben'
+        plaetze:
+          type: array
+          items:
+            $ref: '#/components/schemas/Sitzplatz'
+    VorstellungAngaben:
+      type: object
+      required: [id, filmTitel, beginn]
+      properties:
+        id:
+          type: string
+          format: uuid
+        filmTitel:
+          type: string
+        beginn:
+          type: string
+          format: date-time
+          description: Beginn in UTC
+          examples: ['2027-01-15T19:15:00Z']
     Problem:
       type: object
       description: Fehlerantwort nach RFC 9457

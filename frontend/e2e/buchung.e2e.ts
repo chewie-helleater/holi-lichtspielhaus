@@ -15,7 +15,7 @@ async function waehleSpielzeit(page: Page): Promise<string> {
   return beschriftung;
 }
 
-test('reserviert einen Platz, den andere Gäste danach als reserviert sehen', async ({ page, browser }) => {
+test('bucht einen Platz, den andere Gäste erst als reserviert und dann als gebucht sehen', async ({ page, browser }) => {
   await page.goto('/');
   const spielzeit = await waehleSpielzeit(page);
   await expect(page.getByRole('heading', { name: 'Sitzplatz wählen' })).toBeVisible();
@@ -45,5 +45,20 @@ test('reserviert einen Platz, den andere Gäste danach als reserviert sehen', as
   await expect(
     andereSeite.getByRole('button', { name: name!.replace('frei', 'reserviert'), exact: true }),
   ).toBeDisabled();
+
+  await page.getByLabel('Name').fill('Erika Beispiel');
+  await page.getByLabel('Geburtsdatum').fill('1990-05-17');
+  await page.getByLabel('E-Mail-Adresse').fill('erika@example.org');
+  await page.getByLabel('Ich akzeptiere die AGB').check();
+  await page.getByLabel('Ich akzeptiere die Datenschutzbestimmungen').check();
+  await page.getByRole('button', { name: 'Verbindlich buchen' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Deine Buchung ist bestätigt' })).toBeVisible();
+  await expect(page.getByText(spielzeit)).toBeVisible();
+  await expect(page.getByText(name!.replace(', frei', ''))).toBeVisible();
+  // Der Saalplan des anderen Gastes lädt von selbst nach
+  await expect(
+    andereSeite.getByRole('button', { name: name!.replace('frei', 'gebucht'), exact: true }),
+  ).toBeDisabled({ timeout: 10_000 });
   await andererGast.close();
 });

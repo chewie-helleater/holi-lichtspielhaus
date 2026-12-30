@@ -1,0 +1,30 @@
+databaseChangeLog:
+  - changeSet:
+      id: 003-buchung
+      author: lichtspielhaus
+      changes:
+        # Leer, solange nur reserviert ist
+        - addColumn:
+            tableName: reservierung
+            columns:
+              - column:
+                  name: name
+                  type: varchar(200)
+              - column:
+                  name: geburtsdatum
+                  type: date
+              - column:
+                  name: email
+                  type: varchar(254)
+              - column:
+                  name: telefonnummer
+                  type: varchar(30)
+              - column:
+                  name: agb
+                  type: boolean
+              - column:
+                  name: datenschutz
+                  type: boolean
+              - column:
+                  name: newsletter
+                  type: boolean

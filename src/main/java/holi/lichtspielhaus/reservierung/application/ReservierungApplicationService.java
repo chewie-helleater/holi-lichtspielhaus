@@ -1,6 +1,9 @@
 package holi.lichtspielhaus.reservierung.application;
 
+import holi.lichtspielhaus.reservierung.domain.Buchungsangaben;
 import holi.lichtspielhaus.reservierung.domain.Reservierung;
+import holi.lichtspielhaus.reservierung.domain.ReservierungId;
+import holi.lichtspielhaus.reservierung.domain.ReservierungNichtGefunden;
 import holi.lichtspielhaus.reservierung.domain.ReservierungRepository;
 import holi.lichtspielhaus.reservierung.domain.Saalplan;
 import holi.lichtspielhaus.reservierung.domain.Sitzplatz;
@@ -34,5 +37,20 @@ class ReservierungApplicationService implements ReservierungUseCase {
         reservierungRepository.entferneAbgelaufene(id, jetzt);
         reservierungRepository.legeAn(reservierung);
         return new NeueReservierung(reservierung, token, reservierung.restdauer(jetzt).orElseThrow());
+    }
+
+    @Override
+    public ReservierungAnsicht buche(ReservierungId id, ZugriffsToken token, Buchungsangaben angaben) {
+        Reservierung reservierung = reservierungRepository.findeMitSperre(id)
+                .orElseThrow(ReservierungNichtGefunden::new);
+        reservierung.pruefeZugriff(token);
+        // Erst jetzt: Das Warten auf die Sperre kann dauern
+        Instant jetzt = clock.instant();
+        reservierung.buche(angaben, jetzt);
+        reservierungRepository.speichere(reservierung);
+        VorstellungId vorstellungId = reservierung.getVorstellungId();
+        Vorstellung vorstellung = vorstellungPort.finde(vorstellungId)
+                .orElseThrow(() -> new VorstellungNichtGefunden(vorstellungId));
+        return new ReservierungAnsicht(reservierung, vorstellung, reservierung.restdauer(jetzt));
     }
 }

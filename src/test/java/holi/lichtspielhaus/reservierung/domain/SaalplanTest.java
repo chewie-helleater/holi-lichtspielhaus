@@ -5,7 +5,9 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.assertThatNoException;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -38,6 +40,20 @@ class SaalplanTest {
     }
 
     @Test
+    void zeigtGebuchteAuchNachDemEnde() {
+        Reservierung gebucht = bis(JETZT.plusMillis(1), ERSTER);
+        gebucht.buche(new Buchungsangaben(
+                new Gast("Erika Beispiel", LocalDate.of(1990, 5, 17), "erika@example.org", Optional.empty()),
+                new Zustimmungen(true, true, false)), JETZT);
+
+        Saalplan saalplan = Saalplan.aus(List.of(gebucht), JETZT.plusSeconds(1));
+
+        assertThat(saalplan.belegungen()).startsWith(
+                new Platzbelegung(ERSTER, PlatzStatus.GEBUCHT), new Platzbelegung(ZWEITER, PlatzStatus.FREI));
+        assertThatExceptionOfType(PlatzBereitsVergeben.class).isThrownBy(() -> saalplan.pruefeFrei(Set.of(ERSTER)));
+    }
+
+    @Test
     void lehntWunschAbSobaldEinPlatzVergebenIst() {
         Saalplan saalplan = Saalplan.aus(List.of(bis(JETZT.plusMillis(1), ZWEITER)), JETZT);
 
@@ -48,6 +64,6 @@ class SaalplanTest {
 
     private Reservierung bis(Instant gueltigBis, Sitzplatz... plaetze) {
         return Reservierung.wiederherstellen(new ReservierungId(UUID.randomUUID()), ZugriffsToken.neu().hash(),
-                new VorstellungId(UUID.randomUUID()), Set.of(plaetze), gueltigBis);
+                new VorstellungId(UUID.randomUUID()), Set.of(plaetze), gueltigBis, Optional.empty());
     }
 }

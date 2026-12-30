@@ -45,15 +45,15 @@ C4Context
 
 | Baustein | Aufgabe |
 |---|---|
-| `frontend/` | React-Anwendung, bisher von der Wahl des Films bis zur Reservierung eines Platzes. Ruft das Backend über den generierten API-Client auf. |
+| `frontend/` | React-Anwendung, führt von der Wahl des Films bis zur bestätigten Buchung. Ruft das Backend über den generierten API-Client auf. |
 | `src/` | Spring-Boot-Anwendung. Liefert das gebaute Frontend unter `/` aus, Endpunkte liegen unter `/api`. |
 
 | Modul im Backend | Aufgabe |
 |---|---|
 | `programm` | Filme und Vorstellungen. Ergänzt beim Start die Vorstellungen der nächsten 14 Tage. |
-| `reservierung` | Saalplan und Reservierungen für fünf Minuten. Holt Angaben zur Vorstellung über den eigenen `VorstellungPort`; dessen Adapter ruft `programm` auf. |
+| `reservierung` | Saalplan, Reservierungen für fünf Minuten und verbindliche Buchungen. Holt Angaben zur Vorstellung über den eigenen `VorstellungPort`; dessen Adapter ruft `programm` auf. |
 
-Geplant ist als nächstes das verbindliche Buchen im Modul `reservierung`.
+Geplant ist als nächstes, eine Reservierung nach dem Neuladen der Seite fortzusetzen.
 
 ## 6 Laufzeitsicht
 
@@ -85,6 +85,33 @@ sequenceDiagram
 ```
 
 Alle Schritte in `reservierung` laufen in einer Transaktion.
+
+### Verbindlich buchen
+
+```mermaid
+sequenceDiagram
+    actor Gast
+    participant F as Frontend
+    participant R as reservierung
+    participant DB as PostgreSQL
+    Gast->>F: gibt seine Daten ein und bucht
+    F->>R: POST /api/reservierungen/{id}/buchung mit Token
+    R->>DB: Reservierung laden und sperren
+    alt unbekannte ID oder falsches Token
+        R-->>F: 404 reservierung-nicht-gefunden
+    else schon gebucht
+        R-->>F: 409 bereits-gebucht
+    else Zeit ist um
+        R-->>F: 410 reservierung-abgelaufen
+    else gültig
+        R->>DB: Status und Angaben des Gastes speichern
+        R-->>F: 201 mit Vorstellung und Plätzen
+        F-->>Gast: Bestätigung
+    end
+```
+
+Bei 404 und 410 wählt der Gast erneut einen Platz. Bei 409 zeigt das Frontend die Bestätigung: Dann ging nur die Antwort
+auf einen früheren Versuch verloren.
 
 ## 7 Verteilungssicht
 
@@ -131,6 +158,8 @@ C4Deployment
   `uk_platz_je_vorstellung`. Die Prüfung im `Saalplan` davor liefert nur im Normalfall eine frühe Antwort.
 - Ob ein Platz frei ist, wird nicht gespeichert, sondern aus den Reservierungen und der Uhrzeit berechnet. Eine
   abgelaufene Reservierung gilt sofort nicht mehr; gelöscht wird sie erst beim nächsten Reservieren.
+- Buchen und das Löschen abgelaufener Reservierungen sperren dieselbe Zeile. Wer zuerst kommt, gewinnt; der andere sieht
+  danach den neuen Stand. Die Uhrzeit liest das Buchen deshalb erst nach dem Warten auf die Sperre.
 - Zu jeder Reservierung gehört ein geheimes Token. Der Server gibt es nur einmal heraus und speichert nur den Hash.
 
 ### Zeitangaben
@@ -147,7 +176,8 @@ C4Deployment
 - Alle Anfragen werden aufgezeichnet. Bei hoher Last lässt sich der Anteil per Umgebungsvariable senken.
 - Logs gehen auf die Konsole und enthalten Trace- und Span-ID.
 - `domain` und `application` kennen weder Micrometer noch OpenTelemetry; ein ArchUnit-Test prüft das.
-- Personenbezogene Daten dürfen nicht in Spans, Metriken oder Logs stehen.
+- Personenbezogene Daten dürfen nicht in Spans, Metriken oder Logs stehen. `DatenschutzTest` prüft Spans und Logs beim
+  Buchen.
 
 ## 9 Architekturentscheidungen
 

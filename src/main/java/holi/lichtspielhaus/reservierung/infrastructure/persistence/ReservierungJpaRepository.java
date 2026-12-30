@@ -1,9 +1,12 @@
 package holi.lichtspielhaus.reservierung.infrastructure.persistence;
 
+import jakarta.persistence.LockModeType;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
@@ -12,6 +15,11 @@ interface ReservierungJpaRepository extends JpaRepository<ReservierungJpaEntity,
     // Eine Abfrage für beide Tabellen, sonst könnten Reservierung und Plätze aus verschiedenen Ständen stammen
     @Query("select r from ReservierungJpaEntity r join fetch r.plaetze where r.vorstellungId = :vorstellungId")
     List<ReservierungJpaEntity> findeZuVorstellung(UUID vorstellungId);
+
+    // Ohne join fetch: PostgreSQL lehnt FOR UPDATE mit Outer Join ab
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select r from ReservierungJpaEntity r where r.id = :id")
+    Optional<ReservierungJpaEntity> findeMitSperre(UUID id);
 
     // SQL statt JPQL: Hibernate würde zuerst und ohne Sperre die Plätze löschen, auch wenn die Reservierung
     // gerade gebucht wird. So löscht die Datenbank die Plätze erst mit der Reservierung.

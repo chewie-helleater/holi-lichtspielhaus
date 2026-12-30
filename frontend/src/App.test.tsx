@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { App } from './App';
-import { ladeFilme, ladeSaalplan, reserviere } from './generated';
+import { buche, ladeFilme, ladeSaalplan, reserviere } from './generated';
 
 vi.mock('./generated');
 
@@ -19,6 +19,15 @@ beforeEach(() => {
   vi.mocked(ladeSaalplan).mockResolvedValue({
     data: { plaetze: [{ reihe: 1, platz: 1, status: 'FREI' }] },
   } as Awaited<ReturnType<typeof ladeSaalplan>>);
+  vi.mocked(reserviere).mockResolvedValue({
+    data: {
+      reservierungId: 'reservierung-1',
+      token: 'geheim',
+      gueltigBis: '2027-01-15T18:05:00Z',
+      restSekunden: 300,
+      plaetze: [{ reihe: 1, platz: 1 }],
+    },
+  } as Awaited<ReturnType<typeof reserviere>>);
   render(
     <QueryClientProvider client={new QueryClient()}>
       <App />
@@ -59,15 +68,6 @@ test('führt von der Platzwahl zurück zur Filmauswahl', async () => {
 });
 
 test('führt nach dem Reservieren zur Dateneingabe und nach dem Ablauf zurück zur Platzwahl', async () => {
-  vi.mocked(reserviere).mockResolvedValue({
-    data: {
-      reservierungId: 'reservierung-1',
-      token: 'geheim',
-      gueltigBis: '2027-01-15T18:05:00Z',
-      restSekunden: 300,
-      plaetze: [{ reihe: 1, platz: 1 }],
-    },
-  } as Awaited<ReturnType<typeof reserviere>>);
   await reservierePlatz();
   expect(await screen.findByRole('heading', { name: 'Deine Daten' })).toBeInTheDocument();
 
@@ -88,4 +88,23 @@ test('führt bei einer begonnenen Vorstellung zurück zur Filmauswahl', async ()
 
   expect(await screen.findByRole('heading', { name: 'Film und Spielzeit wählen' })).toBeInTheDocument();
   expect(screen.getByRole('alert')).toHaveTextContent('Diese Vorstellung hat schon begonnen.');
+});
+
+test('bestätigt die Buchung und beginnt auf Wunsch von vorn', async () => {
+  vi.mocked(buche).mockResolvedValue({} as Awaited<ReturnType<typeof buche>>);
+  await reservierePlatz();
+  fireEvent.change(await screen.findByLabelText('Name'), { target: { value: 'Erika Beispiel' } });
+  fireEvent.change(screen.getByLabelText('Geburtsdatum'), { target: { value: '1990-05-17' } });
+  fireEvent.change(screen.getByLabelText('E-Mail-Adresse'), { target: { value: 'erika@example.org' } });
+  fireEvent.click(screen.getByLabelText('Ich akzeptiere die AGB'));
+  fireEvent.click(screen.getByLabelText('Ich akzeptiere die Datenschutzbestimmungen'));
+  fireEvent.click(screen.getByRole('button', { name: 'Verbindlich buchen' }));
+
+  expect(await screen.findByRole('heading', { name: 'Deine Buchung ist bestätigt' })).toBeInTheDocument();
+  expect(screen.getByText('Kaffee auf dem Mond, Fr., 15.01., 20:15 Uhr')).toBeInTheDocument();
+  expect(screen.getByText('Reihe 1, Platz 1')).toBeInTheDocument();
+  expect(screen.queryByRole('timer')).not.toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Neue Buchung' }));
+  expect(screen.getByRole('heading', { name: 'Film und Spielzeit wählen' })).toBeInTheDocument();
 });

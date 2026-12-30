@@ -3,9 +3,12 @@ package holi.lichtspielhaus.reservierung.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+import static org.assertj.core.api.Assertions.assertThatNoException;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -15,6 +18,8 @@ class ReservierungTest {
     private static final Instant JETZT = Instant.parse("2027-01-15T18:00:00Z");
     private static final Instant BEGINN = Instant.parse("2027-01-15T19:15:00Z");
     private static final Instant ENDE = Instant.parse("2027-01-15T18:05:00Z");
+    private static final LocalDate GEBURTSDATUM = LocalDate.of(1990, 5, 17);
+    private static final LocalDate ZUKUNFT = LocalDate.of(2100, 1, 1);
     private static final VorstellungId VORSTELLUNG_ID = new VorstellungId(UUID.randomUUID());
     private static final TokenHash HASH = ZugriffsToken.neu().hash();
     private static final Set<Sitzplatz> PLAETZE =
@@ -71,6 +76,70 @@ class ReservierungTest {
         assertThatIllegalArgumentException()
                 .isThrownBy(() -> Reservierung.anlegen(HASH, VORSTELLUNG_ID, BEGINN, Set.of(), JETZT))
                 .withMessage("Eine Reservierung braucht mindestens einen Platz");
+    }
+
+    @Test
+    void buchtMitDenAngabenUndLaeuftNichtMehrAb() {
+        Reservierung reservierung = anlegen(JETZT);
+        assertThat(reservierung.getBuchungsangaben()).isEmpty();
+
+        reservierung.buche(angaben(GEBURTSDATUM), ENDE.minusMillis(1));
+
+        assertThat(reservierung.getStatus()).isEqualTo(ReservierungStatus.GEBUCHT);
+        assertThat(reservierung.getBuchungsangaben()).contains(angaben(GEBURTSDATUM));
+        assertThat(reservierung.restdauer(ENDE)).isEmpty();
+        assertThat(reservierung.istGueltig(ENDE.plusSeconds(1))).isTrue();
+    }
+
+    @Test
+    void lehntBuchungNachDemEndeAb() {
+        Reservierung reservierung = anlegen(JETZT);
+
+        assertThatExceptionOfType(ReservierungAbgelaufen.class)
+                .isThrownBy(() -> reservierung.buche(angaben(ZUKUNFT), ENDE));
+        assertThat(reservierung.getStatus()).isEqualTo(ReservierungStatus.RESERVIERT);
+    }
+
+    @Test
+    void meldetZweiteBuchungAuchNachDemEndeAlsGebucht() {
+        Reservierung reservierung = anlegen(JETZT);
+        reservierung.buche(angaben(GEBURTSDATUM), JETZT);
+
+        assertThatExceptionOfType(BereitsGebucht.class)
+                .isThrownBy(() -> reservierung.buche(angaben(ZUKUNFT), ENDE));
+    }
+
+    @Test
+    void geburtsdatumMussInDerOrtszeitDesKinosVergangenSein() {
+        // In Berlin ist schon der 16. Januar, in UTC noch der 15.
+        Instant nachMitternacht = Instant.parse("2027-01-15T23:30:00Z");
+        Reservierung reservierung = Reservierung.anlegen(
+                HASH, VORSTELLUNG_ID, nachMitternacht.plusSeconds(3600), PLAETZE, nachMitternacht);
+
+        assertThatExceptionOfType(AngabenUngueltig.class)
+                .isThrownBy(() -> reservierung.buche(angaben(LocalDate.of(2027, 1, 16)), nachMitternacht))
+                .withMessage("Das Geburtsdatum muss in der Vergangenheit liegen");
+        assertThat(reservierung.getStatus()).isEqualTo(ReservierungStatus.RESERVIERT);
+
+        reservierung.buche(angaben(LocalDate.of(2027, 1, 15)), nachMitternacht);
+        assertThat(reservierung.getStatus()).isEqualTo(ReservierungStatus.GEBUCHT);
+    }
+
+    @Test
+    void erlaubtZugriffNurMitDemRichtigenToken() {
+        ZugriffsToken token = ZugriffsToken.neu();
+        Reservierung reservierung = Reservierung.anlegen(token.hash(), VORSTELLUNG_ID, BEGINN, PLAETZE, JETZT);
+
+        assertThatNoException().isThrownBy(() -> reservierung.pruefeZugriff(token));
+        assertThatExceptionOfType(ReservierungNichtGefunden.class)
+                .isThrownBy(() -> reservierung.pruefeZugriff(ZugriffsToken.neu()))
+                .withMessage(new ReservierungNichtGefunden().getMessage());
+    }
+
+    private Buchungsangaben angaben(LocalDate geburtsdatum) {
+        return new Buchungsangaben(
+                new Gast("Erika Beispiel", geburtsdatum, "erika@example.org", Optional.empty()),
+                new Zustimmungen(true, true, false));
     }
 
     private Reservierung anlegen(Instant jetzt) {

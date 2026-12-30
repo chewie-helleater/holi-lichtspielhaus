@@ -1,5 +1,7 @@
 import { useState } from 'react';
+import type { Sitzplatz } from './generated';
 import { Meldung } from './Meldung';
+import { Bestaetigung } from './schritte/Bestaetigung';
 import { Dateneingabe } from './schritte/Dateneingabe';
 import { FilmAuswahl, type GewaehlteVorstellung } from './schritte/FilmAuswahl';
 import { type AktiveReservierung, PlatzAuswahl } from './schritte/PlatzAuswahl';
@@ -7,7 +9,8 @@ import { type AktiveReservierung, PlatzAuswahl } from './schritte/PlatzAuswahl';
 type Schritt =
   | { name: 'film'; meldung?: string }
   | { name: 'platz'; vorstellung: GewaehlteVorstellung; meldung?: string }
-  | { name: 'daten'; vorstellung: GewaehlteVorstellung; reservierung: AktiveReservierung };
+  | { name: 'daten'; vorstellung: GewaehlteVorstellung; reservierung: AktiveReservierung }
+  | { name: 'bestaetigung'; vorstellung: GewaehlteVorstellung; plaetze: Sitzplatz[] };
 
 export function App() {
   const [schritt, setSchritt] = useState<Schritt>({ name: 'film' });
@@ -53,6 +56,21 @@ function AktuellerSchritt({ schritt, onWechsel }: { schritt: Schritt; onWechsel:
               meldung: 'Deine Reservierung ist abgelaufen. Bitte wähle erneut einen Platz.',
             })
           }
+          onGebucht={() =>
+            onWechsel({
+              name: 'bestaetigung',
+              vorstellung: schritt.vorstellung,
+              plaetze: schritt.reservierung.plaetze,
+            })
+          }
+        />
+      );
+    case 'bestaetigung':
+      return (
+        <Bestaetigung
+          vorstellung={schritt.vorstellung}
+          plaetze={schritt.plaetze}
+          onNeueBuchung={() => onWechsel({ name: 'film' })}
         />
       );
   }

@@ -6,15 +6,24 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import holi.lichtspielhaus.reservierung.domain.Buchungsangaben;
+import holi.lichtspielhaus.reservierung.domain.Gast;
 import holi.lichtspielhaus.reservierung.domain.PlatzBereitsVergeben;
 import holi.lichtspielhaus.reservierung.domain.Reservierung;
+import holi.lichtspielhaus.reservierung.domain.ReservierungId;
 import holi.lichtspielhaus.reservierung.domain.Sitzplatz;
 import holi.lichtspielhaus.reservierung.domain.VorstellungId;
 import holi.lichtspielhaus.reservierung.domain.ZugriffsToken;
+import holi.lichtspielhaus.reservierung.domain.Zustimmungen;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
@@ -62,11 +71,27 @@ class ReservierungPersistenceAdapterTest {
         assertThat(adapter.findeZuVorstellung(VORSTELLUNG_ID)).hasSize(2);
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = "0421 12345")
+    @NullSource
+    void speichertBuchungUndLaesstPlaetzeUnberuehrt(String telefonnummer) {
+        Reservierung reservierung = legeAn(VORSTELLUNG_ID, JETZT, new Sitzplatz(3, 7), new Sitzplatz(3, 8));
+
+        buche(reservierung, Optional.ofNullable(telefonnummer));
+
+        assertThat(adapter.findeMitSperre(reservierung.getId())).get()
+                .usingRecursiveComparison().isEqualTo(reservierung);
+    }
+
+    @Test
+    void findetUnbekannteReservierungNicht() {
+        assertThat(adapter.findeMitSperre(new ReservierungId(UUID.randomUUID()))).isEmpty();
+    }
+
     @Test
     void behaeltGebuchteAuchNachDemEnde() {
         Reservierung gebucht = legeAn(VORSTELLUNG_ID, JETZT.minusSeconds(300), new Sitzplatz(1, 1));
-        entityManager.getEntityManager().createNativeQuery("update reservierung set status = 'GEBUCHT'")
-                .executeUpdate();
+        buche(gebucht, Optional.empty());
 
         adapter.entferneAbgelaufene(VORSTELLUNG_ID, JETZT);
 
@@ -93,6 +118,15 @@ class ReservierungPersistenceAdapterTest {
                 .isThrownBy(() -> new ReservierungPersistenceAdapter(repository, new ReservierungPersistenceMapperImpl())
                         .legeAn(reservierung(VORSTELLUNG_ID, JETZT, new Sitzplatz(1, 1))))
                 .isSameAs(andere);
+    }
+
+    private void buche(Reservierung reservierung, Optional<String> telefonnummer) {
+        reservierung.buche(new Buchungsangaben(
+                new Gast("Erika Beispiel", LocalDate.of(1990, 5, 17), "erika@example.org", telefonnummer),
+                new Zustimmungen(true, true, false)), JETZT.minusSeconds(1));
+        adapter.speichere(reservierung);
+        entityManager.flush();
+        entityManager.clear();
     }
 
     private Reservierung legeAn(VorstellungId id, Instant jetzt, Sitzplatz... plaetze) {

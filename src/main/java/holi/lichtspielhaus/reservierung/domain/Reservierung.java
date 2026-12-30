@@ -2,6 +2,8 @@ package holi.lichtspielhaus.reservierung.domain;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.Collections;
 import java.util.Objects;
@@ -13,17 +15,20 @@ import java.util.UUID;
 import lombok.Getter;
 import org.jmolecules.ddd.types.AggregateRoot;
 
-/** Reserviert Plätze einer Vorstellung für fünf Minuten. */
+/** Reserviert Plätze einer Vorstellung für fünf Minuten. Mit den Angaben des Gastes wird daraus eine Buchung. */
 @Getter
 public final class Reservierung implements AggregateRoot<Reservierung, ReservierungId> {
 
     private static final Duration DAUER = Duration.ofMinutes(5);
+    private static final ZoneId ORTSZEIT = ZoneId.of("Europe/Berlin");
 
     private final ReservierungId id;
     private final TokenHash tokenHash;
     private final VorstellungId vorstellungId;
     private final SortedSet<Sitzplatz> plaetze;
     private final Instant gueltigBis;
+    /** Fehlt, solange nur reserviert ist. */
+    private Buchungsangaben buchungsangaben;
 
     private Reservierung(ReservierungId id, TokenHash tokenHash, VorstellungId vorstellungId, Set<Sitzplatz> plaetze,
             Instant gueltigBis) {
@@ -51,23 +56,52 @@ public final class Reservierung implements AggregateRoot<Reservierung, Reservier
 
     /** Nur für die Persistenz. */
     public static Reservierung wiederherstellen(ReservierungId id, TokenHash tokenHash, VorstellungId vorstellungId,
-            Set<Sitzplatz> plaetze, Instant gueltigBis) {
-        return new Reservierung(id, tokenHash, vorstellungId, plaetze, gueltigBis);
+            Set<Sitzplatz> plaetze, Instant gueltigBis, Optional<Buchungsangaben> buchungsangaben) {
+        Reservierung reservierung = new Reservierung(id, tokenHash, vorstellungId, plaetze, gueltigBis);
+        reservierung.buchungsangaben = buchungsangaben.orElse(null);
+        return reservierung;
+    }
+
+    /** Bricht mit {@link ReservierungNichtGefunden} ab, wenn das Token nicht zur Reservierung gehört. */
+    public void pruefeZugriff(ZugriffsToken token) {
+        if (!tokenHash.gleicht(token.hash())) {
+            throw new ReservierungNichtGefunden();
+        }
+    }
+
+    /** Danach läuft die Reservierung nicht mehr ab. */
+    public void buche(Buchungsangaben angaben, Instant jetzt) {
+        if (getStatus() == ReservierungStatus.GEBUCHT) {
+            throw new BereitsGebucht();
+        }
+        if (!istGueltig(jetzt)) {
+            throw new ReservierungAbgelaufen();
+        }
+        if (!angaben.gast().geburtsdatum().isBefore(LocalDate.ofInstant(jetzt, ORTSZEIT))) {
+            throw new AngabenUngueltig("Das Geburtsdatum muss in der Vergangenheit liegen");
+        }
+        buchungsangaben = angaben;
+    }
+
+    public Optional<Buchungsangaben> getBuchungsangaben() {
+        return Optional.ofNullable(buchungsangaben);
     }
 
     public boolean istGueltig(Instant jetzt) {
-        return jetzt.isBefore(gueltigBis);
+        return getStatus() == ReservierungStatus.GEBUCHT || jetzt.isBefore(gueltigBis);
     }
 
-    /** Bricht mit {@link ReservierungAbgelaufen} ab, wenn die Zeit um ist. */
+    /** Leer, wenn gebucht ist. Bricht mit {@link ReservierungAbgelaufen} ab, wenn die Zeit um ist. */
     public Optional<Duration> restdauer(Instant jetzt) {
         if (!istGueltig(jetzt)) {
             throw new ReservierungAbgelaufen();
         }
-        return Optional.of(Duration.between(jetzt, gueltigBis));
+        return getStatus() == ReservierungStatus.GEBUCHT
+                ? Optional.empty()
+                : Optional.of(Duration.between(jetzt, gueltigBis));
     }
 
     public ReservierungStatus getStatus() {
-        return ReservierungStatus.RESERVIERT;
+        return buchungsangaben == null ? ReservierungStatus.RESERVIERT : ReservierungStatus.GEBUCHT;
     }
 }

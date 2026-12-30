@@ -1,8 +1,12 @@
 package holi.lichtspielhaus.reservierung.infrastructure.web;
 
 import holi.lichtspielhaus.reservierung.application.ReservierungUseCase;
+import holi.lichtspielhaus.reservierung.domain.ReservierungId;
 import holi.lichtspielhaus.reservierung.domain.VorstellungId;
+import holi.lichtspielhaus.reservierung.domain.ZugriffsToken;
 import holi.lichtspielhaus.reservierung.infrastructure.web.generated.api.ReservierungApiDelegate;
+import holi.lichtspielhaus.reservierung.infrastructure.web.generated.model.Buchung;
+import holi.lichtspielhaus.reservierung.infrastructure.web.generated.model.BuchungAnfrage;
 import holi.lichtspielhaus.reservierung.infrastructure.web.generated.model.NeueReservierung;
 import holi.lichtspielhaus.reservierung.infrastructure.web.generated.model.ReservierungAnfrage;
 import java.util.UUID;
@@ -24,5 +28,12 @@ class ReservierungApiDelegateImpl implements ReservierungApiDelegate {
     public ResponseEntity<NeueReservierung> reserviere(UUID vorstellungId, ReservierungAnfrage anfrage) {
         return ResponseEntity.status(HttpStatus.CREATED).body(mapper.zuAntwort(reservierungUseCase.reserviere(
                 new VorstellungId(vorstellungId), mapper.zuSitzplaetzen(anfrage.getPlaetze()))));
+    }
+
+    @Override
+    @Transactional
+    public ResponseEntity<Buchung> buche(UUID reservierungId, String token, BuchungAnfrage anfrage) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(mapper.zuBuchung(reservierungUseCase.buche(
+                new ReservierungId(reservierungId), new ZugriffsToken(token), mapper.zuAngaben(anfrage))));
     }
 }

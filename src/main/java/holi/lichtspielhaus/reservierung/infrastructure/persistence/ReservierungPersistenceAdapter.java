@@ -2,11 +2,13 @@ package holi.lichtspielhaus.reservierung.infrastructure.persistence;
 
 import holi.lichtspielhaus.reservierung.domain.PlatzBereitsVergeben;
 import holi.lichtspielhaus.reservierung.domain.Reservierung;
+import holi.lichtspielhaus.reservierung.domain.ReservierungId;
 import holi.lichtspielhaus.reservierung.domain.ReservierungRepository;
 import holi.lichtspielhaus.reservierung.domain.VorstellungId;
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
@@ -23,6 +25,17 @@ class ReservierungPersistenceAdapter implements ReservierungRepository {
     @Override
     public List<Reservierung> findeZuVorstellung(VorstellungId id) {
         return mapper.zuDomain(repository.findeZuVorstellung(id.wert()));
+    }
+
+    @Override
+    public Optional<Reservierung> findeMitSperre(ReservierungId id) {
+        return repository.findeMitSperre(id.wert()).map(mapper::zuDomain);
+    }
+
+    @Override
+    public void speichere(Reservierung reservierung) {
+        ReservierungJpaEntity entity = repository.findById(reservierung.getId().wert()).orElseThrow();
+        reservierung.getBuchungsangaben().ifPresent(angaben -> mapper.uebernimmBuchung(angaben, entity));
     }
 
     @Override

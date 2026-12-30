@@ -9,17 +9,24 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import holi.lichtspielhaus.reservierung.domain.Buchungsangaben;
+import holi.lichtspielhaus.reservierung.domain.Gast;
 import holi.lichtspielhaus.reservierung.domain.PlatzBereitsVergeben;
 import holi.lichtspielhaus.reservierung.domain.Reservierung;
+import holi.lichtspielhaus.reservierung.domain.ReservierungId;
+import holi.lichtspielhaus.reservierung.domain.ReservierungNichtGefunden;
 import holi.lichtspielhaus.reservierung.domain.ReservierungRepository;
+import holi.lichtspielhaus.reservierung.domain.ReservierungStatus;
 import holi.lichtspielhaus.reservierung.domain.Sitzplatz;
 import holi.lichtspielhaus.reservierung.domain.Vorstellung;
 import holi.lichtspielhaus.reservierung.domain.VorstellungId;
 import holi.lichtspielhaus.reservierung.domain.VorstellungNichtGefunden;
 import holi.lichtspielhaus.reservierung.domain.ZugriffsToken;
+import holi.lichtspielhaus.reservierung.domain.Zustimmungen;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -39,6 +46,10 @@ class ReservierungApplicationServiceTest {
     private static final Instant BEGINN = Instant.parse("2027-01-15T19:15:00Z");
     private static final Vorstellung VORSTELLUNG = new Vorstellung(ID, "Der letzte Vorhang", BEGINN);
     private static final Set<Sitzplatz> PLAETZE = Set.of(new Sitzplatz(3, 7), new Sitzplatz(3, 8));
+
+    private static final Buchungsangaben ANGABEN = new Buchungsangaben(
+            new Gast("Erika Beispiel", LocalDate.of(1990, 5, 17), "erika@example.org", Optional.empty()),
+            new Zustimmungen(true, true, false));
 
     @Mock
     private VorstellungPort vorstellungPort;
@@ -92,5 +103,53 @@ class ReservierungApplicationServiceTest {
         assertThatExceptionOfType(VorstellungNichtGefunden.class).isThrownBy(() -> service.reserviere(ID, PLAETZE));
 
         verifyNoInteractions(reservierungRepository);
+    }
+
+    @Test
+    void buchtUndLiestDieZeitErstNachDemWartenAufDieSperre() {
+        ZugriffsToken token = ZugriffsToken.neu();
+        Reservierung reservierung = Reservierung.anlegen(token.hash(), ID, BEGINN, PLAETZE, JETZT);
+        when(reservierungRepository.findeMitSperre(reservierung.getId())).thenReturn(Optional.of(reservierung));
+        when(clock.instant()).thenReturn(JETZT);
+        when(vorstellungPort.finde(ID)).thenReturn(Optional.of(VORSTELLUNG));
+
+        ReservierungAnsicht ansicht = service.buche(reservierung.getId(), token, ANGABEN);
+
+        assertThat(ansicht).isEqualTo(new ReservierungAnsicht(reservierung, VORSTELLUNG, Optional.empty()));
+        assertThat(reservierung.getStatus()).isEqualTo(ReservierungStatus.GEBUCHT);
+        InOrder reihenfolge = inOrder(reservierungRepository, clock, vorstellungPort);
+        reihenfolge.verify(reservierungRepository).findeMitSperre(reservierung.getId());
+        reihenfolge.verify(clock).instant();
+        reihenfolge.verify(reservierungRepository).speichere(reservierung);
+        reihenfolge.verify(vorstellungPort).finde(ID);
+    }
+
+    @Test
+    void falschesTokenUndUnbekannteIdSindNichtZuUnterscheiden() {
+        Reservierung reservierung = Reservierung.anlegen(ZugriffsToken.neu().hash(), ID, BEGINN, PLAETZE, JETZT);
+        ReservierungId unbekannt = new ReservierungId(UUID.randomUUID());
+        when(reservierungRepository.findeMitSperre(reservierung.getId())).thenReturn(Optional.of(reservierung));
+        when(reservierungRepository.findeMitSperre(unbekannt)).thenReturn(Optional.empty());
+
+        for (ReservierungId id : List.of(reservierung.getId(), unbekannt)) {
+            assertThatExceptionOfType(ReservierungNichtGefunden.class)
+                    .isThrownBy(() -> service.buche(id, ZugriffsToken.neu(), ANGABEN))
+                    .withMessage("Diese Reservierung gibt es nicht");
+        }
+
+        verify(reservierungRepository, never()).speichere(any());
+        assertThat(reservierung.getStatus()).isEqualTo(ReservierungStatus.RESERVIERT);
+    }
+
+    @Test
+    void brichtAbWennDieVorstellungZurBuchungFehlt() {
+        ZugriffsToken token = ZugriffsToken.neu();
+        Reservierung reservierung = Reservierung.anlegen(token.hash(), ID, BEGINN, PLAETZE, JETZT);
+        when(reservierungRepository.findeMitSperre(reservierung.getId())).thenReturn(Optional.of(reservierung));
+        when(clock.instant()).thenReturn(JETZT);
+        when(vorstellungPort.finde(ID)).thenReturn(Optional.empty());
+
+        assertThatExceptionOfType(VorstellungNichtGefunden.class)
+                .isThrownBy(() -> service.buche(reservierung.getId(), token, ANGABEN));
     }
 }

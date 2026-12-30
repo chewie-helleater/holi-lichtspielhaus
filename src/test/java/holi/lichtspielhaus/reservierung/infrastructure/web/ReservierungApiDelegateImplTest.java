@@ -20,6 +20,7 @@ import holi.lichtspielhaus.reservierung.domain.ZugriffsToken;
 import holi.lichtspielhaus.reservierung.infrastructure.web.generated.api.ReservierungApiController;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -57,7 +58,8 @@ class ReservierungApiDelegateImplTest {
     void reserviertUndRundetDieRestzeitAb() throws Exception {
         when(reservierungUseCase.reserviere(VORSTELLUNG_ID, PLAETZE)).thenReturn(new NeueReservierung(
                 Reservierung.wiederherstellen(
-                        ID, TOKEN.hash(), VORSTELLUNG_ID, PLAETZE, Instant.parse("2027-01-15T18:05:00Z")),
+                        ID, TOKEN.hash(), VORSTELLUNG_ID, PLAETZE, Instant.parse("2027-01-15T18:05:00Z"),
+                        Optional.empty()),
                 TOKEN,
                 Duration.ofMillis(299_999)));
 
