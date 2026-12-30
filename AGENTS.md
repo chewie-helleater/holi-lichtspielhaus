@@ -21,7 +21,8 @@ Tests MÜSSEN vor der Implementierung geschrieben werden (Red-Green-Refactor). A
 Packages MÜSSEN 100% Line- und Branch-Coverage im Jacoco-Report erreichen; ausgenommen ist nur
 generierter Code. Unit-Tests, Controller-Slice-Tests, Repository-Slice-Tests und End-to-End-Integrationstests MÜSSEN für
 betroffene Änderungen vorliegen. ArchUnit-Regeln MÜSSEN die Architekturgrenzen prüfen.
-Für das Frontend gilt dieselbe Coverage, gemessen mit Vitest.
+Für das Frontend gilt dieselbe Coverage, gemessen mit Vitest. Die wichtigsten Abläufe der Oberfläche MÜSSEN Browser-Tests
+mit Playwright abdecken.
 **Rationale**: Hohe Änderbarkeit und geringe Regressionsrate erfordern reproduzierbare,
 automatisierte Qualitätsnachweise auf allen Ebenen.
 
@@ -130,7 +131,7 @@ Die folgenden Standards gelten projektweit und sind nicht optional:
   in die Zeitzone des Browsers um. Ausnahme: Spielzeiten erscheinen immer in der Ortszeit des Kinos
   (`Europe/Berlin`). Reine Datumsangaben wie das Geburtsdatum haben keine Zeitzone und werden nie umgerechnet.
 - Tests: JUnit, WireMock, `@SpringBootTest`, `@WebMvcTest`, `@DataJpaTest`,
-  Testcontainers, Jacoco, PITest.
+  Testcontainers, Jacoco, PITest; im Frontend Vitest und Playwright.
 - Observability: OpenTelemetry über Spring Boot und Micrometer; Traces und Metriken gehen per OTLP raus.
   Personenbezogene Daten (Name, Geburtsdatum, E-Mail-Adresse, Telefonnummer) DÜRFEN weder in Spans und
   Metriken noch in Logs stehen.
@@ -156,6 +157,7 @@ freigegeben werden.
 | Report zu Tests und statischer Analyse (`target/site/index.html`) | `mvn clean test site` |
 | Alle Prüfungen des Frontends (in `frontend/`) | `npm run verify` |
 | Frontend lokal starten (in `frontend/`) | `npm run dev` |
+| Browser-Tests gegen den laufenden Container (in `frontend/`) | `npm run e2e` |
 | Nur CI: Mutationstests (Schwelle 94 %) | `mvn verify -Pmutation-tests` |
 | Nur CI: OWASP Dependency Check (braucht `NVD_API_KEY`) | `mvn verify -Powasp` |
 | Nur CI: Schwachstellen in ausgelieferten npm-Paketen (in `frontend/`) | `npm audit --omit=dev` |
@@ -195,7 +197,8 @@ nachts. Ausnahme: Der Nutzer verlangt es ausdrücklich.
    4. `domain`
    5. weitere Adapter, z. B. `infrastructure.persistence` mit Liquibase-Changeset
    6. `frontend`
-   7. End-to-End-Test (`*IT`) mit `@SpringBootTest`, per HTTP durch den Controller
+   7. End-to-End-Test (`*IT`) mit `@SpringBootTest`, per HTTP durch den Controller,
+      und bei geänderter Oberfläche ein Browser-Test mit Playwright
 3. **Dokumentation und Gates** (ein Task): Skill `arc42-pflegen`, bei Bedarf `README.md`, danach Skill `pr-vorbereiten`.
 4. **Gesamtprüfung des Branches** (ein Task): Review aller Änderungen. Nach Korrekturen die Gates wiederholen.
 
@@ -207,7 +210,7 @@ Dabei gilt:
   braucht, und nur im nötigen Umfang.
 - Braucht ein Schritt Typen einer inneren Schicht, legt er nur deren Signaturen an. Tests in `application` dürfen rot
   bleiben, bis der Schritt `domain` fertig ist. Tests dafür nicht abschalten.
-- Am Ende jedes Tasks MÜSSEN `mvn verify` und, falls betroffen, `npm run verify` erfolgreich sein. Innerhalb des Tasks
+- Am Ende jedes Tasks MÜSSEN `mvn verify` und, falls betroffen, `npm run verify` und `npm run e2e` erfolgreich sein. Innerhalb des Tasks
   genügen die Tests der bearbeiteten Schicht, weil Coverage und Anwendungsstart erst mit allen Schichten stimmen.
 - Nach jedem Task für eine Anforderung anhalten: kurz zeigen, was neu ist und wie man es ausprobiert, und auf die
   Freigabe des Nutzers warten. Das geht der Vorgabe von superpowers vor, ohne Pause durchzuarbeiten.

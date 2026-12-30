@@ -9,6 +9,8 @@ description: Prüft die Qualitäts-Gates und stellt die Pflichtnachweise für ei
 2. Gates ausführen:
    - immer `mvn verify`
    - bei Änderungen an `frontend/` oder am Contract zusätzlich `npm run verify` in `frontend/`
+   - bei Änderungen, die die Oberfläche oder die API betreffen, zusätzlich Browser-Tests: Container mit
+     `docker compose up --build --wait sitzplan-api` neu bauen, dann `npm run e2e` in `frontend/`
    - Mutationstests, OWASP Dependency Check und `npm audit` NICHT ausführen, sie laufen in der CI
 3. Prüfen, ob Contract, `arc42/ARC42.md` und `README.md` zu den Änderungen passen.
 4. Beschreibung mit den vier Pflichtnachweisen schreiben:

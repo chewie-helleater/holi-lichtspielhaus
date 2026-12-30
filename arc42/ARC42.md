@@ -134,6 +134,15 @@ C4Deployment
   später herausgelösten Frontend.
 - **Folge:** Das Werkzeug ist noch vor Version 1.0. Die Version ist deshalb exakt festgelegt.
 
+### Browser-Tests mit Playwright
+
+- **Entscheidung:** Playwright testet die wichtigsten Abläufe gegen den Container, der ausgeliefert wird. Die Tests liegen
+  in `frontend/e2e`.
+- **Alternativen:** Cypress unterstützt WebKit nur experimentell. Nur `*IT` und Vitest ließen das Zusammenspiel von
+  Oberfläche, API und Datenbank ungeprüft.
+- **Folge:** Die Tests brauchen Docker und einen Browser. Bisher läuft nur Chromium, Safari und Firefox sind nicht
+  abgedeckt.
+
 ### OpenTelemetry über den Starter von Spring Boot
 
 - **Entscheidung:** `spring-boot-starter-opentelemetry` mit Micrometer.
@@ -149,7 +158,8 @@ C4Deployment
 
 ### CI mit GitHub Actions
 
-- **Entscheidung:** Jeder Push löst Build, Prüfungen und Report aus, Pull Requests zusätzlich Mutationstests. OWASP
+- **Entscheidung:** Jeder Push löst Build, Prüfungen und Report aus, Pull Requests zusätzlich Mutationstests und
+  Browser-Tests. OWASP
   Dependency Check und `npm audit` laufen nachts. Folgejobs übernehmen das `target`-Verzeichnis des Builds als Artefakt.
   Dependabot schlägt wöchentlich neue Versionen als Pull Requests vor.
 - **Grund:** Langsame oder von außen abhängige Prüfungen bremsen so nicht jeden Push.

@@ -58,12 +58,30 @@ cd frontend && npm ci && npm run dev
 | Frontend: alle Prüfungen (nach `npm ci` in `frontend/`) | `npm run verify` |
 | Docker-Image bauen | `docker compose build` |
 
+## Browser-Tests
+
+Playwright bedient die Anwendung im Browser, am Desktop und im Smartphone-Format. Zuerst den aktuellen Stand starten:
+
+```bash
+docker compose up --build --wait sitzplan-api
+```
+
+Dann in `frontend/`, der erste Befehl ist nur einmal je Playwright-Version nötig:
+
+```bash
+npx playwright install chromium
+npm run e2e
+```
+
+`npx playwright show-report` zeigt das Ergebnis, bei Fehlern mit Screenshot und Aufzeichnung. Eine andere Adresse lässt
+sich mit `E2E_BASE_URL` angeben.
+
 ## CI mit GitHub Actions
 
 | Auslöser | Workflow | Inhalt | Artefakt |
 |---|---|---|---|
 | jeder Push | `ci.yml` | Build, `mvn verify`, Frontend-Prüfungen, Report | `reports` |
-| Pull Request | `pull-request.yml` | Build, Mutationstests | `mutation-report` |
+| Pull Request | `pull-request.yml` | Build, Mutationstests, Browser-Tests | `mutation-report`, `e2e-report` |
 | jede Nacht, auch von Hand startbar | `security.yml` | OWASP Dependency Check, `npm audit` | `owasp-report` |
 
 Der Report entsteht auch, wenn Prüfungen fehlschlagen. Zum Ansehen `reports` herunterladen und

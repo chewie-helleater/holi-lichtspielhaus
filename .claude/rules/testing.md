@@ -13,6 +13,7 @@ paths:
 | Controller-Slice | `@WebMvcTest` + MockMvc | `*Test` | keine |
 | Repository-Slice | `@DataJpaTest` | `*Test` | H2 |
 | End-to-End | `@SpringBootTest` + Testcontainers | `*IT` | PostgreSQL |
+| Browser | Playwright, siehe Regeln für das Frontend | `*.e2e.ts` | PostgreSQL |
 | Architektur | ArchUnit, jMolecules-Regeln, Spring Modulith `verify()` | `*Test` | keine |
 
 - Verhalten, das von PostgreSQL abhängt (z. B. Sperren bei parallelen Reservierungen), MUSS ein `*IT` abdecken.

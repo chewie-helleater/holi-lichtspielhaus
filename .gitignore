@@ -23,4 +23,6 @@ CLAUDE.local.md
 frontend/node_modules/
 frontend/dist/
 frontend/coverage/
+frontend/playwright-report/
+frontend/test-results/
 frontend/src/generated/
