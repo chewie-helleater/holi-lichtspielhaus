@@ -4,4 +4,50 @@ info:
   version: 1.0.0
 servers:
   - url: /api
-paths: {}
+tags:
+  - name: Film
+    description: Filme und ihre Spielzeiten
+paths:
+  /filme:
+    get:
+      tags: [Film]
+      operationId: ladeFilme
+      summary: Filme mit ihren kommenden Vorstellungen
+      description: Nach Titel sortiert. Filme ohne kommende Vorstellung fehlen.
+      responses:
+        '200':
+          description: Filme mit ihren kommenden Vorstellungen, je Film nach Beginn sortiert
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Film'
+components:
+  schemas:
+    Film:
+      type: object
+      required: [id, titel, vorstellungen]
+      properties:
+        id:
+          type: string
+          format: uuid
+        titel:
+          type: string
+          examples: [Die Nacht der Leuchttürme]
+        vorstellungen:
+          type: array
+          items:
+            $ref: '#/components/schemas/Vorstellung'
+    Vorstellung:
+      type: object
+      required: [id, beginn]
+      properties:
+        id:
+          type: string
+          format: uuid
+        beginn:
+          type: string
+          format: date-time
+          description: Beginn in UTC
+          examples: ['2027-01-15T19:15:00Z']

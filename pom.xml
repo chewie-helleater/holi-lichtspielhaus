@@ -255,8 +255,9 @@
                 <artifactId>openapi-generator-maven-plugin</artifactId>
                 <version>${openapi-generator-maven-plugin.version}</version>
                 <executions>
+                    <!-- Je Modul eine Ausführung; neue Tags und Modelle hier eintragen -->
                     <execution>
-                        <id>generate-openapi-spring</id>
+                        <id>generate-openapi-programm</id>
                         <phase>generate-sources</phase>
                         <goals>
                             <goal>generate</goal>
@@ -265,8 +266,10 @@
                             <inputSpec>${project.basedir}/openapi/openapi.yaml</inputSpec>
                             <generatorName>spring</generatorName>
                             <output>${project.build.directory}/generated-sources/openapi</output>
-                            <apiPackage>holi.lichtspielhaus.reservierung.infrastructure.web.generated.api</apiPackage>
-                            <modelPackage>holi.lichtspielhaus.reservierung.infrastructure.web.generated.model</modelPackage>
+                            <apiPackage>holi.lichtspielhaus.programm.infrastructure.web.generated.api</apiPackage>
+                            <modelPackage>holi.lichtspielhaus.programm.infrastructure.web.generated.model</modelPackage>
+                            <apisToGenerate>Film</apisToGenerate>
+                            <modelsToGenerate>Film,Vorstellung</modelsToGenerate>
                             <!-- Nur ApiUtil: sonst entsteht u. a. eine zweite main-Klasse (OpenApiGeneratorApplication) -->
                             <supportingFilesToGenerate>ApiUtil.java</supportingFilesToGenerate>
                             <configOptions>

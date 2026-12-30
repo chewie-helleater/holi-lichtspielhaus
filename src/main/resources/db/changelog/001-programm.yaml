@@ -1,0 +1,73 @@
+databaseChangeLog:
+  - changeSet:
+      id: 001-tabellen-programm
+      author: lichtspielhaus
+      changes:
+        - createTable:
+            tableName: film
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_film
+              - column:
+                  name: titel
+                  type: varchar(200)
+                  constraints:
+                    nullable: false
+        - createTable:
+            tableName: vorstellung
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_vorstellung
+              - column:
+                  name: film_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_vorstellung_film
+                    references: film(id)
+              - column:
+                  name: beginn
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+                    unique: true
+                    uniqueConstraintName: uk_vorstellung_beginn
+  - changeSet:
+      id: 001-ausgangsdaten-filme
+      author: lichtspielhaus
+      changes:
+        - insert:
+            tableName: film
+            columns:
+              - column:
+                  name: id
+                  value: 3f0c2a54-6b1e-4d57-9a70-1d2f8c4e5b01
+              - column:
+                  name: titel
+                  value: Die Nacht der Leuchttürme
+        - insert:
+            tableName: film
+            columns:
+              - column:
+                  name: id
+                  value: 3f0c2a54-6b1e-4d57-9a70-1d2f8c4e5b02
+              - column:
+                  name: titel
+                  value: Kaffee auf dem Mond
+        - insert:
+            tableName: film
+            columns:
+              - column:
+                  name: id
+                  value: 3f0c2a54-6b1e-4d57-9a70-1d2f8c4e5b03
+              - column:
+                  name: titel
+                  value: Der letzte Vorhang

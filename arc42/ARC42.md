@@ -45,10 +45,14 @@ C4Context
 
 | Baustein | Aufgabe |
 |---|---|
-| `frontend/` | React-Anwendung, bisher nur mit Startseite und ohne Aufrufe ans Backend. Der API-Client wird bereits generiert. |
+| `frontend/` | React-Anwendung, bisher mit der Wahl von Film und Spielzeit. Ruft das Backend über den generierten API-Client auf. |
 | `src/` | Spring-Boot-Anwendung. Liefert das gebaute Frontend unter `/` aus, Endpunkte liegen unter `/api`. |
 
-Im Backend gibt es noch keine fachlichen Module. Geplant ist als erstes Modul `reservierung`.
+| Modul im Backend | Aufgabe |
+|---|---|
+| `programm` | Filme und Vorstellungen. Ergänzt beim Start die Vorstellungen der nächsten 14 Tage. |
+
+Geplant ist als nächstes Modul `reservierung`.
 
 ## 6 Laufzeitsicht
 
