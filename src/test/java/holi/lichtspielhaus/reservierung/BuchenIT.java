@@ -197,6 +197,24 @@ class BuchenIT {
     }
 
     @Test
+    void buchenGewinntGegenFreigeben() throws Exception {
+        UUID vorstellung = vorstellung(10);
+        NeueReservierung reservierung = reserviere(vorstellung);
+
+        CompletableFuture<Integer> freigabe = new TransactionTemplate(transaktionen).execute(transaktion -> {
+            delegate.buche(reservierung.getReservierungId(), reservierung.getToken(), angaben());
+            transaktion.flush();
+            CompletableFuture<Integer> anfrage = CompletableFuture.supplyAsync(
+                    () -> gibFrei(reservierung.getReservierungId(), reservierung.getToken()));
+            warteBisJemandAufEineSperreWartet();
+            return anfrage;
+        });
+
+        assertThat(freigabe.get(10, TimeUnit.SECONDS)).isEqualTo(409);
+        assertThat(status(vorstellung)).isEqualTo(PlatzStatus.GEBUCHT);
+    }
+
+    @Test
     void verfallGewinntGegenBuchen() throws Exception {
         UUID vorstellung = vorstellung(4);
         NeueReservierung alte = reserviere(vorstellung);

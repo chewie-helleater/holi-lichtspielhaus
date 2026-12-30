@@ -12,6 +12,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class ReservierungTest {
 
@@ -122,6 +124,35 @@ class ReservierungTest {
         assertThat(reservierung.getStatus()).isEqualTo(ReservierungStatus.RESERVIERT);
 
         reservierung.buche(angaben(LocalDate.of(2027, 1, 15)), nachMitternacht);
+        assertThat(reservierung.getStatus()).isEqualTo(ReservierungStatus.GEBUCHT);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"1899-12-31", "0190-05-17", "-5000-01-01"})
+    void lehntUnplausiblesGeburtsdatumOhneDenWertAb(LocalDate geburtsdatum) {
+        Reservierung reservierung = anlegen(JETZT);
+
+        assertThatExceptionOfType(AngabenUngueltig.class)
+                .isThrownBy(() -> reservierung.buche(angaben(geburtsdatum), JETZT))
+                .withMessage("Das Geburtsdatum darf nicht vor 1900 liegen");
+        assertThat(reservierung.getStatus()).isEqualTo(ReservierungStatus.RESERVIERT);
+    }
+
+    @Test
+    void erlaubtGeburtsdatumAb1900() {
+        Reservierung reservierung = anlegen(JETZT);
+
+        reservierung.buche(angaben(LocalDate.of(1900, 1, 1)), JETZT);
+
+        assertThat(reservierung.getStatus()).isEqualTo(ReservierungStatus.GEBUCHT);
+    }
+
+    /** Strengere Regeln für neue Buchungen dürfen gespeicherte nicht unlesbar machen. */
+    @Test
+    void stelltAeltereBuchungMitUnplausiblemGeburtsdatumWiederHer() {
+        Reservierung reservierung = Reservierung.wiederherstellen(new ReservierungId(UUID.randomUUID()), HASH,
+                VORSTELLUNG_ID, PLAETZE, ENDE, Optional.of(angaben(LocalDate.of(190, 5, 17))));
+
         assertThat(reservierung.getStatus()).isEqualTo(ReservierungStatus.GEBUCHT);
     }
 

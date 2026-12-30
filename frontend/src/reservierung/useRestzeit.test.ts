@@ -13,19 +13,16 @@ afterEach(() => {
 });
 
 function starte(sekunden: number) {
-  const onAbgelaufen = vi.fn();
-  const { result, unmount } = renderHook(() => useRestzeit(JETZT + sekunden * 1000, onAbgelaufen));
-  return { result, unmount, onAbgelaufen };
+  return renderHook(() => useRestzeit(JETZT + sekunden * 1000));
 }
 
 test('zählt die Sekunden bis zum Ende', () => {
-  const { result, onAbgelaufen } = starte(300);
+  const { result } = starte(300);
   expect(result.current).toBe(300);
 
   act(() => vi.advanceTimersByTime(1000));
 
   expect(result.current).toBe(299);
-  expect(onAbgelaufen).not.toHaveBeenCalled();
 });
 
 test('springt bei der Rückkehr in den Vordergrund auf die echte Restzeit', () => {
@@ -41,29 +38,25 @@ test('springt bei der Rückkehr in den Vordergrund auf die echte Restzeit', () =
   expect(result.current).toBe(180);
 });
 
-test('meldet den Ablauf genau einmal und wird nie negativ', () => {
-  const { result, onAbgelaufen } = starte(2);
+test('wird nie negativ und beendet den Takt', () => {
+  const { result } = starte(2);
 
-  act(() => vi.advanceTimersByTime(1999));
-  expect(onAbgelaufen).not.toHaveBeenCalled();
+  act(() => vi.advanceTimersByTime(1000));
+  expect(result.current).toBe(1);
 
   vi.setSystemTime(JETZT + 10_000);
   act(() => {
     document.dispatchEvent(new Event('visibilitychange'));
-    document.dispatchEvent(new Event('visibilitychange'));
-    vi.advanceTimersByTime(5000);
   });
 
   expect(result.current).toBe(0);
-  expect(onAbgelaufen).toHaveBeenCalledOnce();
+  expect(vi.getTimerCount()).toBe(0);
 });
 
-test('meldet nach dem Verlassen der Seite nichts mehr', () => {
-  const { unmount, onAbgelaufen } = starte(2);
+test('beendet den Takt beim Verlassen der Seite', () => {
+  const { unmount } = starte(2);
 
   unmount();
-  vi.advanceTimersByTime(5000);
-  document.dispatchEvent(new Event('visibilitychange'));
 
-  expect(onAbgelaufen).not.toHaveBeenCalled();
+  expect(vi.getTimerCount()).toBe(0);
 });

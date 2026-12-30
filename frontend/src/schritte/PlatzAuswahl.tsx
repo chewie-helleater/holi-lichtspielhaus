@@ -76,7 +76,7 @@ export function PlatzAuswahl({ vorstellung, meldung, onZurueck, onReserviert, on
 
   return (
     <>
-      <h2>Sitzplatz wählen</h2>
+      <h2 tabIndex={-1}>Sitzplatz wählen</h2>
       <p>
         {vorstellung.filmTitel}, {formatiereSpielzeit(vorstellung.beginn)}
       </p>

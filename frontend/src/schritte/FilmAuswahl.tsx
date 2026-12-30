@@ -8,7 +8,7 @@ export type GewaehlteVorstellung = { id: string; filmTitel: string; beginn: stri
 export function FilmAuswahl({ onAuswahl }: { onAuswahl: (vorstellung: GewaehlteVorstellung) => void }) {
   return (
     <>
-      <h2>Film und Spielzeit wählen</h2>
+      <h2 tabIndex={-1}>Film und Spielzeit wählen</h2>
       <Filmliste onAuswahl={onAuswahl} />
     </>
   );

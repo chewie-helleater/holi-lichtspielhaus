@@ -2,6 +2,7 @@ package holi.lichtspielhaus.reservierung.infrastructure.web;
 
 import holi.lichtspielhaus.reservierung.application.NeueReservierung;
 import holi.lichtspielhaus.reservierung.application.ReservierungAnsicht;
+import holi.lichtspielhaus.reservierung.domain.AngabenUngueltig;
 import holi.lichtspielhaus.reservierung.domain.Buchungsangaben;
 import holi.lichtspielhaus.reservierung.domain.Gast;
 import holi.lichtspielhaus.reservierung.domain.Sitzplatz;
@@ -13,8 +14,10 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import org.mapstruct.BeforeMapping;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
@@ -51,6 +54,15 @@ interface ReservierungWebMapper {
     @Mapping(target = "plaetze", source = "reservierung.plaetze")
     @Mapping(target = "restSekunden", source = "restdauer")
     Reservierungsstand zuStand(ReservierungAnsicht ansicht);
+
+    /** Die generierte Prüfung lässt {@code null} in der Liste durch. */
+    @BeforeMapping
+    default void pruefePlaetze(
+            Set<holi.lichtspielhaus.reservierung.infrastructure.web.generated.model.Sitzplatz> plaetze) {
+        if (plaetze.stream().anyMatch(Objects::isNull)) {
+            throw new AngabenUngueltig("Die Angabe zum Platz fehlt");
+        }
+    }
 
     default Optional<String> zuOptional(String wert) {
         return Optional.ofNullable(wert);

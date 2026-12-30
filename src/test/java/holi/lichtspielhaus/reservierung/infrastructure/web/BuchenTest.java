@@ -118,6 +118,7 @@ class BuchenTest {
     @CsvSource(delimiter = '|', textBlock = """
             "name": "Erika Beispiel",        | ''
             "Erika Beispiel"                 | "   "
+            "Erika Beispiel"                 | "\\u00a0"
             "1990-05-17"                     | "1990-02-30"
             "erika@example.org"              | "erika"
             "+49 421 12345"                  | "ruf an"

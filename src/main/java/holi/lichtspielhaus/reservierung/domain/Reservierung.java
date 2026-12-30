@@ -20,6 +20,7 @@ import org.jmolecules.ddd.types.AggregateRoot;
 public final class Reservierung implements AggregateRoot<Reservierung, ReservierungId> {
 
     private static final Duration DAUER = Duration.ofMinutes(5);
+    private static final LocalDate FRUEHESTES_GEBURTSDATUM = LocalDate.of(1900, 1, 1);
     private static final ZoneId ORTSZEIT = ZoneId.of("Europe/Berlin");
 
     private final ReservierungId id;
@@ -82,6 +83,10 @@ public final class Reservierung implements AggregateRoot<Reservierung, Reservier
         }
         if (!angaben.gast().geburtsdatum().isBefore(LocalDate.ofInstant(jetzt, ORTSZEIT))) {
             throw new AngabenUngueltig("Das Geburtsdatum muss in der Vergangenheit liegen");
+        }
+        // Fängt Tippfehler im Jahr ab und Werte, die PostgreSQL ablehnt und dabei ins Log schreibt
+        if (angaben.gast().geburtsdatum().isBefore(FRUEHESTES_GEBURTSDATUM)) {
+            throw new AngabenUngueltig("Das Geburtsdatum darf nicht vor 1900 liegen");
         }
         buchungsangaben = angaben;
     }

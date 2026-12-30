@@ -68,6 +68,7 @@ class DatenschutzTest {
 
         buche(id, token, ANFRAGE.replace(EMAIL, "erika.beispiel"), status().isBadRequest());
         buche(id, token, ANFRAGE.replace(GEBURTSDATUM, "1990-05-17x"), status().isBadRequest());
+        buche(id, token, ANFRAGE.replace(GEBURTSDATUM, "-" + GEBURTSDATUM), status().isBadRequest());
         buche(id, token, ANFRAGE, status().isCreated());
         buche(id, token, ANFRAGE, status().isConflict());
         String stand = mockMvc.perform(get("/api/reservierungen/{id}", id).header("Reservierung-Token", token))

@@ -182,7 +182,12 @@ C4Deployment
 ### Fehlerantworten
 
 - Fehler sind `application/problem+json` nach RFC 9457. Fachliche Fehler haben einen eigenen `type`
-  (`urn:holi:problem:<name>`), an dem das Frontend sie unterscheidet.
+  (`urn:holi:problem:<name>`), an dem das Frontend sie unterscheidet. Nur unerwartete Fehler (500) kommen im
+  Standardformat von Spring Boot.
+- Eingaben, die PostgreSQL ablehnen würde, müssen vorher scheitern: Der Datenbankfehler nennt den Wert und landet im
+  Log. Die Domäne lehnt deshalb Steuerzeichen im Namen und Geburtsdaten vor 1900 ab.
+- Regeln, die nur für neue Buchungen gelten, prüft `Reservierung.buche`, nicht das Value Object. Sonst ließen sich
+  ältere Buchungen und damit der ganze Saalplan nicht mehr laden.
 - Jedes Modul übersetzt seine eigenen Exceptions in einem `@RestControllerAdvice`. Exceptions überschreiten keine
   Modulgrenze.
 

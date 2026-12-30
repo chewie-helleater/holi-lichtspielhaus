@@ -178,6 +178,8 @@ Eine Seite mit drei Schritten, ohne Routing. TanStack Query kommt hinzu.
   Endzeitpunkt − `Date.now()`; sie zählt nie selbst herunter. So stimmt die Anzeige auch nach Hintergrund oder
   Ruhezustand, und eine falsch gehende Browser-Uhr stört nicht, weil nur die Differenz zählt. Maßgeblich bleibt der
   Server. Ein Vitest-Test stellt die Uhr vor, ohne Takte auszulösen.
+- Läuft die Zeit nach einem gescheiterten Buchungsversuch ab, fragt die Oberfläche den Server nach dem Stand, denn die
+  Buchung kann angekommen sein. Ohne Antwort sagt sie, dass der Stand unklar ist. (Nach der Gesamtprüfung ergänzt)
 - Bei Ablauf sowie 410 oder 404 beim Buchen geht es mit derselben Meldung zurück zur Platzwahl. 404 entsteht, wenn die
   abgelaufene Reservierung schon gelöscht ist.
 - 409 „vergeben“: Saalplan neu laden. 409 „begonnen“: zurück zur Wahl der Spielzeit. 409 „gebucht“ beim Buchen:

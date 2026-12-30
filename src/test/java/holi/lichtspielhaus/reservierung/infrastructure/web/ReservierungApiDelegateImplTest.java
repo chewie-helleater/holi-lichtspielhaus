@@ -102,6 +102,8 @@ class ReservierungApiDelegateImplTest {
     @ValueSource(strings = {
         "{}",
         "{\"plaetze\": []}",
+        "{\"plaetze\": [null]}",
+        "{\"plaetze\": [{\"reihe\": 1.9, \"platz\": 1.2}]}",
         "{\"plaetze\": [{\"reihe\": 3, \"platz\": 7}, {\"reihe\": 3, \"platz\": 8}]}",
         "{\"plaetze\": [{\"reihe\": 11, \"platz\": 7}]}",
         "{\"plaetze\": [{\"reihe\": 3}]}"})

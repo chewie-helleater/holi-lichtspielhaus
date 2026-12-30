@@ -349,11 +349,11 @@ components:
           type: string
           minLength: 1
           maxLength: 200
-          pattern: '^.*\S.*$'
+          pattern: '^.*[^\s\p{Z}].*$'
         geburtsdatum:
           type: string
           format: date
-          description: Liegt in der Vergangenheit
+          description: Liegt in der Vergangenheit, frühestens 1900-01-01
         email:
           type: string
           format: email

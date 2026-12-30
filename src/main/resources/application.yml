@@ -8,6 +8,9 @@ spring:
   jackson:
     # Der Contract kennt fehlende Felder, aber kein null
     default-property-inclusion: non_null
+    deserialization:
+      # Sonst würde aus Platz 1.9 stillschweigend Platz 1
+      accept-float-as-int: false
   jpa:
     open-in-view: false
   mvc:

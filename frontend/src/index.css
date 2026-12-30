@@ -50,6 +50,11 @@ button:disabled {
   cursor: not-allowed;
 }
 
+/* Nur Ziel des Fokus beim Schrittwechsel, nicht bedienbar */
+h2:focus {
+  outline: none;
+}
+
 button:focus-visible {
   outline: 3px solid #1f5fa8;
   outline-offset: 2px;

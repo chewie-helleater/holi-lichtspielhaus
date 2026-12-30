@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { App } from './App';
 import { buche, gibReservierungFrei, ladeFilme, ladeReservierung, ladeSaalplan, reserviere } from './generated';
@@ -180,7 +180,7 @@ test.each(['reservierung-abgelaufen', 'reservierung-nicht-gefunden'])(
 
     expect(await screen.findByRole('heading', { name: 'Film und Spielzeit wählen' })).toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent(ABGELAUFEN);
-    expect(sessionStorage.getItem('reservierung')).toBeNull();
+    await waitFor(() => expect(sessionStorage.getItem('reservierung')).toBeNull());
   },
 );
 
@@ -279,5 +279,46 @@ test('führt nach dem Freigeben ohne Meldung zur Platzwahl mit frischem Saalplan
   expect(await screen.findByRole('heading', { name: 'Sitzplatz wählen' })).toBeInTheDocument();
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   expect(ladeSaalplan).toHaveBeenCalledTimes(abfragen + 1);
+  expect(sessionStorage.getItem('reservierung')).toBeNull();
+});
+
+test('setzt den Fokus bei jedem Schrittwechsel auf die Überschrift, aber nicht beim Öffnen der Seite', async () => {
+  const spielzeit = await screen.findByRole('button', { name: 'Fr., 15.01., 20:15 Uhr' });
+  expect(document.body).toHaveFocus();
+
+  fireEvent.click(spielzeit);
+  expect(screen.getByRole('heading', { name: 'Sitzplatz wählen' })).toHaveFocus();
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Reihe 1, Platz 1, frei' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Platz reservieren' }));
+  const daten = await screen.findByRole('heading', { name: 'Deine Daten' });
+  await waitFor(() => expect(daten).toHaveFocus());
+  screen.getByLabelText('Name').focus();
+
+  vi.mocked(ladeReservierung).mockResolvedValue(stand('RESERVIERT', 120));
+  await kehreZurueck();
+  expect(screen.getByLabelText('Name')).toHaveFocus();
+});
+
+test('scrollt beim Schrittwechsel nicht von einer Meldung weg', async () => {
+  await reservierePlatz();
+  await screen.findByRole('timer');
+  const fokus = vi.spyOn(HTMLElement.prototype, 'focus');
+
+  vi.mocked(ladeReservierung).mockRejectedValue({ type: 'urn:holi:problem:reservierung-abgelaufen' });
+  await kehreZurueck();
+
+  expect(screen.getByRole('heading', { name: 'Sitzplatz wählen' })).toHaveFocus();
+  expect(fokus).toHaveBeenLastCalledWith({ preventScroll: true });
+});
+
+test('erlaubt eine neue Buchung, wenn sich die Reservierung nicht laden lässt', async () => {
+  sessionStorage.setItem('reservierung', JSON.stringify(ZUGRIFF));
+  vi.mocked(ladeReservierung).mockRejectedValue(new TypeError('Kein Netz'));
+  ladeNeu();
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Neue Buchung' }));
+
+  expect(screen.getByRole('heading', { name: 'Film und Spielzeit wählen' })).toBeInTheDocument();
   expect(sessionStorage.getItem('reservierung')).toBeNull();
 });

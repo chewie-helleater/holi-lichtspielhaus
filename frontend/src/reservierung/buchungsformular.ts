@@ -3,7 +3,10 @@ import type { BuchungAnfrage } from '../generated';
 export type Feld = Exclude<keyof BuchungAnfrage, 'newsletter'>;
 export type Feldfehler = Partial<Record<Feld, string>>;
 
-const EMAIL = /^[^\s@]+@[^\s@]+$/;
+// So streng wie der Server, damit der Gast den Fehler am Feld sieht
+const EMAIL =
+  /^(?=.{1,64}@)[\w!#$%&'*+/=?^`{|}~\u0080-\uffff-]+(\.[\w!#$%&'*+/=?^`{|}~\u0080-\uffff-]+)*@[a-z0-9\u0080-\uffff]([a-z0-9\u0080-\uffff-]*[a-z0-9\u0080-\uffff])?(\.[a-z0-9\u0080-\uffff]([a-z0-9\u0080-\uffff-]*[a-z0-9\u0080-\uffff])?)*$/i;
+const FRUEHESTES_GEBURTSDATUM = '1900-01-01';
 const TELEFONNUMMER = /^[+0-9 ()/-]{5,30}$/;
 
 /** Liefert JJJJ-MM-TT wie ein Datumsfeld, dadurch lassen sich beide als Text vergleichen. */
@@ -33,6 +36,8 @@ export function pruefe(anfrage: BuchungAnfrage): Feldfehler {
   }
   if (!anfrage.geburtsdatum) {
     fehler.geburtsdatum = 'Bitte gib dein Geburtsdatum ein.';
+  } else if (anfrage.geburtsdatum < FRUEHESTES_GEBURTSDATUM) {
+    fehler.geburtsdatum = 'Bitte prüfe das Jahr deines Geburtsdatums.';
   } else if (anfrage.geburtsdatum >= datumImKino.format(new Date())) {
     fehler.geburtsdatum = 'Das Geburtsdatum muss in der Vergangenheit liegen.';
   }

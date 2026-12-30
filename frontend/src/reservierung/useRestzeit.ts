@@ -1,13 +1,12 @@
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 /**
- * Restzeit in ganzen Sekunden, nie negativ. Ruft `onAbgelaufen` am Ende genau einmal auf.
+ * Restzeit in ganzen Sekunden, nie negativ.
  *
  * Rechnet jedes Mal neu mit der Uhr, statt herunterzuzählen: Im Hintergrund drosseln oder stoppen Browser den Takt.
  */
-export function useRestzeit(endzeitpunkt: number, onAbgelaufen: () => void): number {
+export function useRestzeit(endzeitpunkt: number): number {
   const [jetzt, setJetzt] = useState(() => Date.now());
-  const meldeAblauf = useEffectEvent(onAbgelaufen);
 
   useEffect(() => {
     const takt = setInterval(aktualisiere, 1000);
@@ -23,7 +22,6 @@ export function useRestzeit(endzeitpunkt: number, onAbgelaufen: () => void): num
       setJetzt(zeit);
       if (zeit >= endzeitpunkt) {
         beende();
-        meldeAblauf();
       }
     }
 

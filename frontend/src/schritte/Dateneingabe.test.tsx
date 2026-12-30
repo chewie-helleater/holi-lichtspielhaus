@@ -145,6 +145,12 @@ test('meldet leere Pflichtfelder am Feld und springt zum ersten', () => {
 test.each([
   ['Name', '   ', 'Bitte gib deinen Namen ein.'],
   ['E-Mail-Adresse', 'erika', 'Bitte gib eine gültige E-Mail-Adresse ein.'],
+  ['E-Mail-Adresse', 'max@example,de', 'Bitte gib eine gültige E-Mail-Adresse ein.'],
+  ['E-Mail-Adresse', 'max@example..de', 'Bitte gib eine gültige E-Mail-Adresse ein.'],
+  ['E-Mail-Adresse', 'max.@example.de', 'Bitte gib eine gültige E-Mail-Adresse ein.'],
+  ['E-Mail-Adresse', 'max@example.de.', 'Bitte gib eine gültige E-Mail-Adresse ein.'],
+  ['E-Mail-Adresse', 'max@-example.de', 'Bitte gib eine gültige E-Mail-Adresse ein.'],
+  ['Geburtsdatum', '0190-05-17', 'Bitte prüfe das Jahr deines Geburtsdatums.'],
   ['Telefonnummer (optional)', 'ruf an', 'Bitte gib eine gültige Telefonnummer ein oder lass das Feld leer.'],
 ])('lehnt ungültige Eingabe in %s ab', (feld, wert, meldung) => {
   zeige();
@@ -173,6 +179,16 @@ test('vergleicht das Geburtsdatum mit dem heutigen Tag in der Ortszeit des Kinos
   sendeAb();
   await waitFor(() => expect(buche).toHaveBeenCalledOnce());
   expect(screen.getByLabelText('Geburtsdatum')).toBeValid();
+});
+
+test.each(['max.o\'neil+kino@sub.example-kino.de', 'jürgen@köln.example'])('erlaubt die E-Mail-Adresse %s', async (email) => {
+  vi.mocked(buche).mockResolvedValue(GEBUCHT);
+  zeige();
+  fuelleAus();
+  trageEin('E-Mail-Adresse', email);
+  sendeAb();
+
+  await waitFor(() => expect(buche).toHaveBeenCalledOnce());
 });
 
 test('behandelt eine schon gebuchte Reservierung wie eine erfolgreiche Buchung', async () => {
@@ -226,17 +242,119 @@ test('sperrt den Button beim Senden und wartet am Ende der Zeit auf die Antwort'
   await waitFor(() => expect(onGebucht).toHaveBeenCalledOnce());
 });
 
-test('behauptet nach einem Netzfehler keinen Ablauf, weil die Buchung angekommen sein kann', async () => {
-  vi.mocked(buche).mockRejectedValue(new TypeError('Kein Netz'));
+const ZEIT_UM = 'Die Zeit ist um, und der Stand deiner Buchung ist noch unklar. Bitte versuche es erneut.';
+const ABGELAUFEN = { type: 'urn:holi:problem:reservierung-abgelaufen', status: 410 };
+const UNGUELTIG = { title: 'Bad Request', status: 400 };
+
+test.each([
+  ['einem Netzfehler', new TypeError('Kein Netz')],
+  ['abgelehnten Angaben', UNGUELTIG],
+])('fragt beim Ablauf nach %s den Server', async (_, fehler) => {
+  vi.mocked(buche).mockRejectedValue(fehler);
+  vi.mocked(ladeReservierung).mockRejectedValue(ABGELAUFEN);
   zeige();
   fuelleAus();
   sendeAb();
   await screen.findByRole('alert');
+  expect(ladeReservierung).not.toHaveBeenCalled();
 
-  lasseAblaufen();
+  // Nur der Takt, ohne Rückkehr in den Vordergrund
+  vi.setSystemTime(JETZT + 299_000);
 
+  await waitFor(() => expect(onAbgelaufen).toHaveBeenCalledOnce(), { timeout: 2000 });
+});
+
+test('zeigt beim Ablauf nach einem Netzfehler die Bestätigung, wenn die Buchung angekommen ist', async () => {
+  vi.mocked(buche).mockRejectedValue(new TypeError('Kein Netz'));
+  vi.mocked(ladeReservierung).mockResolvedValue({
+    data: { status: 'GEBUCHT', plaetze: [] },
+  } as unknown as Awaited<ReturnType<typeof ladeReservierung>>);
+  zeige();
+  fuelleAus();
+  sendeAb();
+  await screen.findByRole('alert');
+  vi.setSystemTime(JETZT + 299_000);
+
+  await waitFor(() => expect(onGebucht).toHaveBeenCalledOnce(), { timeout: 2000 });
+  expect(onAbgelaufen).not.toHaveBeenCalled();
+});
+
+test('sagt ohne Antwort beim Ablauf, dass der Stand unklar ist', async () => {
+  vi.mocked(buche).mockRejectedValue(new TypeError('Kein Netz'));
+  vi.mocked(ladeReservierung).mockRejectedValue(new TypeError('Kein Netz'));
+  zeige();
+  fuelleAus();
+  sendeAb();
+  await screen.findByRole('alert');
+  vi.setSystemTime(JETZT + 299_000);
+
+  expect(await screen.findByText(ZEIT_UM, undefined, { timeout: 2000 })).toHaveAttribute('role', 'alert');
   expect(onAbgelaufen).not.toHaveBeenCalled();
   expect(screen.getByRole('button', { name: 'Verbindlich buchen' })).toBeEnabled();
+});
+
+test.each([
+  ['Verbindlich buchen', buche],
+  ['Anderen Platz wählen', gibReservierungFrei],
+])('holt die Abfrage nach, wenn „%s“ erst nach dem Ablauf scheitert', async (name, aufruf) => {
+  let scheitere: (fehler: Error) => void = () => {};
+  vi.mocked(aufruf).mockReturnValue(
+    new Promise((_, reject) => {
+      scheitere = reject;
+    }) as never,
+  );
+  vi.mocked(ladeReservierung).mockRejectedValue(ABGELAUFEN);
+  zeige();
+  fuelleAus();
+  fireEvent.click(screen.getByRole('button', { name }));
+  await waitFor(() => expect(screen.getByRole('button', { name })).toBeDisabled());
+  lasseAblaufen();
+  expect(onAbgelaufen).not.toHaveBeenCalled();
+
+  scheitere(new TypeError('Kein Netz'));
+
+  await waitFor(() => expect(onAbgelaufen).toHaveBeenCalledOnce());
+});
+
+test('verweist bei abgelehnten Angaben auf die Eingaben', async () => {
+  vi.mocked(buche).mockRejectedValue(UNGUELTIG);
+  zeige();
+  fuelleAus();
+  sendeAb();
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Deine Angaben wurden nicht angenommen. Bitte prüfe vor allem E-Mail-Adresse und Telefonnummer.',
+  );
+});
+
+test('verwirft den Stand, wenn inzwischen freigegeben wird', async () => {
+  let antworte: (fehler: unknown) => void = () => {};
+  vi.mocked(ladeReservierung).mockReturnValue(
+    new Promise((_, reject) => {
+      antworte = reject;
+    }) as never,
+  );
+  vi.mocked(gibReservierungFrei).mockReturnValue(new Promise(() => {}) as never);
+  zeige();
+  act(() => {
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  waehleAnderenPlatz();
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Anderen Platz wählen' })).toBeDisabled());
+
+  await act(async () => antworte({ type: 'urn:holi:problem:reservierung-nicht-gefunden' }));
+
+  expect(onAbgelaufen).not.toHaveBeenCalled();
+});
+
+test('warnt eine Minute vor dem Ablauf', () => {
+  vi.useFakeTimers({ now: JETZT });
+  zeige();
+  act(() => vi.advanceTimersByTime(238_000));
+  expect(screen.getByRole('status')).toBeEmptyDOMElement();
+
+  act(() => vi.advanceTimersByTime(1000));
+  expect(screen.getByRole('status')).toHaveTextContent('Deine Reservierung läuft in höchstens einer Minute ab.');
 });
 
 function waehleAnderenPlatz() {

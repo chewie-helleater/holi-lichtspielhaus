@@ -1,4 +1,4 @@
-import { type Dispatch, type SetStateAction, useEffect, useState } from 'react';
+import { type Dispatch, type SetStateAction, useEffect, useRef, useState } from 'react';
 import type { Sitzplatz } from './generated';
 import { Meldung } from './Meldung';
 import type { Stand } from './reservierung/ladeStand';
@@ -30,8 +30,19 @@ export function App() {
     }
   }, [schritt]);
 
+  // Der angeklickte Knopf verschwindet beim Schrittwechsel; so bleiben Tastatur und Screenreader im Ablauf
+  const inhalt = useRef<HTMLElement>(null);
+  const letzterSchritt = useRef(schritt.name);
+  useEffect(() => {
+    if (letzterSchritt.current !== schritt.name) {
+      letzterSchritt.current = schritt.name;
+      // Ohne Scrollen, damit eine Meldung im Blick bleibt
+      inhalt.current?.querySelector('h2')?.focus({ preventScroll: true });
+    }
+  }, [schritt.name]);
+
   return (
-    <main>
+    <main ref={inhalt}>
       <h1>Holi Lichtspielhaus</h1>
       <AktuellerSchritt schritt={schritt} onWechsel={setSchritt} />
     </main>
@@ -72,6 +83,7 @@ function AktuellerSchritt({ schritt, onWechsel }: SchrittEigenschaften) {
         <Fortsetzen
           zugriff={schritt.zugriff}
           onStand={(stand) => onWechsel(nachDemFortsetzen(schritt.zugriff, stand))}
+          onNeueBuchung={() => onWechsel({ name: 'film' })}
         />
       );
     case 'film':
