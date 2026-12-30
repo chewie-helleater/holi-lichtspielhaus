@@ -64,7 +64,7 @@ cd frontend && npm ci && npm run dev
 |---|---|---|---|
 | jeder Push | `ci.yml` | Build, `mvn verify`, Frontend-Prüfungen, Report | `reports` |
 | Pull Request | `pull-request.yml` | Build, Mutationstests | `mutation-report` |
-| jede Nacht, auch von Hand startbar | `nightly.yml` | OWASP Dependency Check, `npm audit` | `owasp-report` |
+| jede Nacht, auch von Hand startbar | `security.yml` | OWASP Dependency Check, `npm audit` | `owasp-report` |
 
 Der Report entsteht auch, wenn Prüfungen fehlschlagen. Zum Ansehen `reports` herunterladen und
 `backend/site/index.html` öffnen. Der nächtliche Lauf braucht das Repository-Secret `NVD_API_KEY`.
