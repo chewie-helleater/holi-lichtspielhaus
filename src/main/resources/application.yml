@@ -7,6 +7,9 @@ spring:
     password: ${DB_PASSWORD}
   jpa:
     open-in-view: false
+  mvc:
+    problemdetails:
+      enabled: true
 
 management:
   tracing:

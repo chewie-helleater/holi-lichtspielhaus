@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { ladeFilme } from '../generated';
+import { Ladefehler } from '../Ladefehler';
 import { formatiereSpielzeit } from '../spielzeit';
 
 export type GewaehlteVorstellung = { id: string; filmTitel: string; beginn: string };
@@ -40,14 +41,7 @@ function Filmliste({ onAuswahl }: { onAuswahl: (vorstellung: GewaehlteVorstellun
     ));
   }
   if (isError) {
-    return (
-      <div role="alert">
-        <p>Das Programm konnte nicht geladen werden.</p>
-        <button type="button" onClick={() => refetch()}>
-          Erneut versuchen
-        </button>
-      </div>
-    );
+    return <Ladefehler text="Das Programm konnte nicht geladen werden." onErneut={() => refetch()} />;
   }
   return <p role="status">Das Programm wird geladen …</p>;
 }

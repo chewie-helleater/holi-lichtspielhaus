@@ -45,14 +45,15 @@ C4Context
 
 | Baustein | Aufgabe |
 |---|---|
-| `frontend/` | React-Anwendung, bisher mit der Wahl von Film und Spielzeit. Ruft das Backend über den generierten API-Client auf. |
+| `frontend/` | React-Anwendung, bisher mit der Wahl von Film, Spielzeit und Platz. Ruft das Backend über den generierten API-Client auf. |
 | `src/` | Spring-Boot-Anwendung. Liefert das gebaute Frontend unter `/` aus, Endpunkte liegen unter `/api`. |
 
 | Modul im Backend | Aufgabe |
 |---|---|
 | `programm` | Filme und Vorstellungen. Ergänzt beim Start die Vorstellungen der nächsten 14 Tage. |
+| `reservierung` | Bisher der Saalplan, noch ohne Reservierungen. Fragt `programm` über den freigegebenen `VorstellungUseCase`, ob es die Vorstellung gibt. |
 
-Geplant ist als nächstes Modul `reservierung`.
+Geplant sind als nächstes das Reservieren und Buchen im Modul `reservierung`.
 
 ## 6 Laufzeitsicht
 
@@ -82,6 +83,13 @@ C4Deployment
 - Innerhalb von `infrastructure` greift nur `persistence` auf Repositories zu, alle anderen Adapter nutzen Use Cases.
 - `domain` und `application` kennen weder Adapter noch Spring Web; ein ArchUnit-Test prüft das. Das generierte
   `*ApiDelegate` implementiert deshalb der Web-Adapter, nicht der Use Case.
+
+### Fehlerantworten
+
+- Fehler sind `application/problem+json` nach RFC 9457. Fachliche Fehler haben einen eigenen `type`
+  (`urn:holi:problem:<name>`), an dem das Frontend sie unterscheidet.
+- Jedes Modul übersetzt seine eigenen Exceptions in einem `@RestControllerAdvice`. Es gilt für alle Controller, sodass
+  andere Module diese Exceptions nicht kennen müssen.
 
 ### Zeitangaben
 
@@ -189,18 +197,17 @@ Die Szenarien beschreiben, was die Anwendung leisten soll. Umgesetzt sind davon 
 | Q11 | Bedienbarkeit | Ein Gast bucht mit einem mobilen Endgerät. | Er kann alle Schritte ohne Einschränkung durchführen. | Projektvorgabe |
 
 Die Aufgabe nennt keine Werte für Antwortzeiten, gleichzeitige Nutzer, Verfügbarkeit und Barrierefreiheit. Ein
-bereits geöffneter Saalplan aktualisiert sich nicht von selbst, siehe Kapitel 11.
+bereits geöffneter Saalplan kann wenige Sekunden alt sein, siehe Kapitel 11.
 
 ## 11 Risiken und technische Schulden
 
-### Geöffneter Saalplan kann veraltet sein
+### Geöffneter Saalplan kann kurz veraltet sein
 
-- **Risiko:** Der Saalplan zeigt den Stand beim Laden. Reservieren oder buchen andere Gäste danach Plätze oder laufen
-  Reservierungen ab, ist das erst nach dem Neuladen zu sehen.
-- **Auswirkung:** Ein Gast wählt einen Platz, der inzwischen vergeben ist, und wird abgewiesen. Oder er sieht einen
-  wieder freien Platz nicht. Doppelt vergeben wird ein Platz dadurch nicht, das muss der Server verhindern (Q1, Q2).
-- **Umgang:** Bewusst in Kauf genommen. Eine automatische Aktualisierung kann später ergänzt werden, etwa durch
-  regelmäßiges Nachladen.
+- **Risiko:** Der geöffnete Saalplan wird alle fünf Sekunden neu geladen. Dazwischen, bei fehlendem Netz oder im
+  Hintergrund kann er veraltet sein.
+- **Auswirkung:** Ein Gast wählt einen Platz, der inzwischen vergeben ist, und wird abgewiesen. Doppelt vergeben wird
+  ein Platz dadurch nicht, das muss der Server verhindern (Q1, Q2).
+- **Umgang:** Bewusst in Kauf genommen. Benachrichtigungen vom Server wären aktueller, aber aufwendiger.
 
 ## 12 Glossar
 

@@ -7,6 +7,8 @@ servers:
 tags:
   - name: Film
     description: Filme und ihre Spielzeiten
+  - name: Saalplan
+    description: Belegung des Saals
 paths:
   /filme:
     get:
@@ -23,6 +25,37 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Film'
+  /vorstellungen/{vorstellungId}/saalplan:
+    get:
+      tags: [Saalplan]
+      operationId: ladeSaalplan
+      summary: Alle Plätze des Saals mit ihrem Status für eine Vorstellung
+      parameters:
+        - name: vorstellungId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Alle Plätze, nach Reihe und Platz sortiert
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Saalplan'
+        '400':
+          description: Die ID der Vorstellung ist keine UUID
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Unbekannte Vorstellung (`urn:holi:problem:vorstellung-nicht-gefunden`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 components:
   schemas:
     Film:
@@ -51,3 +84,44 @@ components:
           format: date-time
           description: Beginn in UTC
           examples: ['2027-01-15T19:15:00Z']
+    Saalplan:
+      type: object
+      required: [plaetze]
+      properties:
+        plaetze:
+          type: array
+          items:
+            $ref: '#/components/schemas/Platzbelegung'
+    Platzbelegung:
+      type: object
+      required: [reihe, platz, status]
+      properties:
+        reihe:
+          type: integer
+          minimum: 1
+          maximum: 10
+        platz:
+          type: integer
+          minimum: 1
+          maximum: 20
+        status:
+          $ref: '#/components/schemas/PlatzStatus'
+    PlatzStatus:
+      type: string
+      enum: [FREI, RESERVIERT, GEBUCHT]
+    Problem:
+      type: object
+      description: Fehlerantwort nach RFC 9457
+      required: [title, status]
+      properties:
+        type:
+          type: string
+          format: uri
+          description: Art des Fehlers; fehlt bei allgemeinen Fehlern
+          examples: ['urn:holi:problem:vorstellung-nicht-gefunden']
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
