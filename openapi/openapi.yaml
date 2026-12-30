@@ -143,6 +143,40 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+    delete:
+      tags: [Reservierung]
+      operationId: gibReservierungFrei
+      summary: Die eigene Reservierung vorzeitig freigeben
+      description: Alle Plätze sind danach sofort wieder frei. Eine Buchung lässt sich nicht freigeben.
+      parameters:
+        - name: reservierungId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/ReservierungToken'
+      responses:
+        '204':
+          description: Die Plätze sind frei
+        '400':
+          description: Die Anfrage ist ungültig
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Unbekannte Reservierung oder falsches Token (`urn:holi:problem:reservierung-nicht-gefunden`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Die Reservierung ist schon gebucht (`urn:holi:problem:bereits-gebucht`)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /reservierungen/{reservierungId}/buchung:
     post:
       tags: [Reservierung]

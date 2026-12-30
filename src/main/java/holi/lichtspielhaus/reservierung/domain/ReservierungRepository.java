@@ -21,6 +21,9 @@ public interface ReservierungRepository extends Repository<Reservierung, Reservi
     /** Speichert die Buchung einer vorhandenen Reservierung; ihre Plätze ändern sich nie. */
     void speichere(Reservierung reservierung);
 
+    /** Löscht die Reservierung samt Plätzen. */
+    void loesche(ReservierungId id);
+
     /** Gibt die Plätze abgelaufener Reservierungen der Vorstellung für neue frei. */
     void entferneAbgelaufene(VorstellungId id, Instant jetzt);
 }

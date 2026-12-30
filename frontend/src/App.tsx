@@ -104,6 +104,7 @@ function AktuellerSchritt({ schritt, onWechsel }: SchrittEigenschaften) {
             wechsleVonDaten(reservierungId, { name: 'platz', vorstellung, meldung: ABGELAUFEN })
           }
           onGebucht={() => wechsleVonDaten(reservierungId, { name: 'bestaetigung', vorstellung, plaetze })}
+          onFreigegeben={() => wechsleVonDaten(reservierungId, { name: 'platz', vorstellung })}
           onRestzeit={(endzeitpunkt) =>
             wechsleVonDaten(reservierungId, {
               name: 'daten',

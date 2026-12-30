@@ -58,6 +58,15 @@ class ReservierungApplicationService implements ReservierungUseCase {
         return ansicht(reservierung, jetzt);
     }
 
+    @Override
+    public void gibFrei(ReservierungId id, ZugriffsToken token) {
+        Reservierung reservierung = reservierungRepository.findeMitSperre(id)
+                .orElseThrow(ReservierungNichtGefunden::new);
+        reservierung.pruefeZugriff(token);
+        reservierung.pruefeFreigabe();
+        reservierungRepository.loesche(id);
+    }
+
     private ReservierungAnsicht ansicht(Reservierung reservierung, Instant jetzt) {
         VorstellungId vorstellungId = reservierung.getVorstellungId();
         Vorstellung vorstellung = vorstellungPort.finde(vorstellungId)

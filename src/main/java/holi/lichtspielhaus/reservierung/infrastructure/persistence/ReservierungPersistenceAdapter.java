@@ -44,6 +44,11 @@ class ReservierungPersistenceAdapter implements ReservierungRepository {
     }
 
     @Override
+    public void loesche(ReservierungId id) {
+        repository.deleteById(id.wert());
+    }
+
+    @Override
     public void legeAn(Reservierung reservierung) {
         try {
             // Sofort schreiben, damit ein vergebener Platz hier auffällt und nicht erst beim Abschluss der Transaktion

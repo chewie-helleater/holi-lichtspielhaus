@@ -134,6 +134,39 @@ class BuchenIT {
     }
 
     @Test
+    void freigegebenerPlatzIstSofortWiederReservierbar() {
+        UUID vorstellung = vorstellung(7);
+        NeueReservierung reservierung = reserviere(vorstellung);
+
+        assertThat(gibFrei(reservierung.getReservierungId(), reservierung.getToken())).isEqualTo(204);
+
+        assertThat(status(vorstellung)).isEqualTo(PlatzStatus.FREI);
+        assertThat(gibFrei(reservierung.getReservierungId(), reservierung.getToken())).isEqualTo(404);
+        assertThat(versucheZuReservieren(vorstellung)).isEqualTo(201);
+    }
+
+    @Test
+    void gibtMitFalschemTokenNichtsFrei() {
+        UUID vorstellung = vorstellung(8);
+        NeueReservierung reservierung = reserviere(vorstellung);
+
+        assertThat(gibFrei(reservierung.getReservierungId(), "A".repeat(43))).isEqualTo(404);
+
+        assertThat(status(vorstellung)).isEqualTo(PlatzStatus.RESERVIERT);
+    }
+
+    @Test
+    void gibtGebuchteNichtFrei() {
+        UUID vorstellung = vorstellung(9);
+        NeueReservierung reservierung = reserviere(vorstellung);
+        buche(reservierung.getReservierungId(), reservierung.getToken());
+
+        assertThat(gibFrei(reservierung.getReservierungId(), reservierung.getToken())).isEqualTo(409);
+
+        assertThat(status(vorstellung)).isEqualTo(PlatzStatus.GEBUCHT);
+    }
+
+    @Test
     void lehntBuchungNachAblaufAb() {
         NeueReservierung reservierung = reserviere(vorstellung(2));
 
@@ -217,6 +250,13 @@ class BuchenIT {
                 .header("Reservierung-Token", token)
                 .exchange()
                 .expectBody(String.class).returnResult();
+    }
+
+    private int gibFrei(UUID reservierungId, String token) {
+        return client.delete().uri("/api/reservierungen/{id}", reservierungId)
+                .header("Reservierung-Token", token)
+                .exchange()
+                .returnResult(String.class).getStatus().value();
     }
 
     private Reservierungsstand lade(NeueReservierung reservierung) {

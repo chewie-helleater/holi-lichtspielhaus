@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { App } from './App';
-import { buche, ladeFilme, ladeReservierung, ladeSaalplan, reserviere } from './generated';
+import { buche, gibReservierungFrei, ladeFilme, ladeReservierung, ladeSaalplan, reserviere } from './generated';
 
 vi.mock('./generated');
 
@@ -268,4 +268,16 @@ test('ignoriert eine verspätete Antwort, wenn die Reservierung inzwischen abgel
   await act(async () => antworte(stand('RESERVIERT', 1)));
 
   expect(screen.getByRole('heading', { name: 'Sitzplatz wählen' })).toBeInTheDocument();
+});
+
+test('führt nach dem Freigeben ohne Meldung zur Platzwahl mit frischem Saalplan', async () => {
+  vi.mocked(gibReservierungFrei).mockResolvedValue({} as Awaited<ReturnType<typeof gibReservierungFrei>>);
+  await reservierePlatz();
+  const abfragen = vi.mocked(ladeSaalplan).mock.calls.length;
+  fireEvent.click(await screen.findByRole('button', { name: 'Anderen Platz wählen' }));
+
+  expect(await screen.findByRole('heading', { name: 'Sitzplatz wählen' })).toBeInTheDocument();
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  expect(ladeSaalplan).toHaveBeenCalledTimes(abfragen + 1);
+  expect(sessionStorage.getItem('reservierung')).toBeNull();
 });

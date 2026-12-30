@@ -66,3 +66,22 @@ test('bucht einen Platz, den andere Gäste erst als reserviert und dann als gebu
   ).toBeDisabled({ timeout: 10_000 });
   await andererGast.close();
 });
+
+test('gibt den Platz frei, wenn ein Gast einen anderen wählt', async ({ page }) => {
+  await page.goto('/');
+  await waehleSpielzeit(page);
+  const freie = page.getByRole('button', { name: /, frei$/ });
+  const name = await freie.nth(zufaellig(await freie.count())).getAttribute('aria-label');
+  const platz = page.getByRole('button', { name: name!, exact: true });
+  await platz.click();
+  await page.getByRole('button', { name: 'Platz reservieren' }).click();
+
+  await page.getByRole('button', { name: 'Anderen Platz wählen' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Sitzplatz wählen' })).toBeVisible();
+  await expect(platz).toBeEnabled();
+  // Neu reservieren gelingt nur, wenn der Server den Platz wirklich freigegeben hat
+  await platz.click();
+  await page.getByRole('button', { name: 'Platz reservieren' }).click();
+  await expect(page.getByRole('heading', { name: 'Deine Daten' })).toBeVisible();
+});

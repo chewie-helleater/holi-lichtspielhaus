@@ -53,7 +53,7 @@ C4Context
 | `programm` | Filme und Vorstellungen. Ergänzt beim Start die Vorstellungen der nächsten 14 Tage. |
 | `reservierung` | Saalplan, Reservierungen für fünf Minuten und verbindliche Buchungen. Holt Angaben zur Vorstellung über den eigenen `VorstellungPort`; dessen Adapter ruft `programm` auf. |
 
-Geplant ist als nächstes, eine Reservierung vorzeitig freizugeben.
+Eine Reservierung lässt sich vorzeitig freigeben, eine Buchung nicht.
 
 ## 6 Laufzeitsicht
 
@@ -127,6 +127,12 @@ jeder Rückkehr in den Vordergrund fragt es damit `GET /api/reservierungen/{id}`
 
 Eine neue Buchung verwirft den Zugriff.
 
+### Reservierung freigeben
+
+„Anderen Platz wählen“ löscht die Reservierung samt Plätzen über `DELETE /api/reservierungen/{id}` mit Token. Der Platz ist
+sofort für alle frei. Eine schon gelöschte Reservierung (404) gilt im Frontend als freigegeben; ist sie schon gebucht
+(409), zeigt es die Bestätigung.
+
 ## 7 Verteilungssicht
 
 ```mermaid
@@ -172,7 +178,7 @@ C4Deployment
   `uk_platz_je_vorstellung`. Die Prüfung im `Saalplan` davor liefert nur im Normalfall eine frühe Antwort.
 - Ob ein Platz frei ist, wird nicht gespeichert, sondern aus den Reservierungen und der Uhrzeit berechnet. Eine
   abgelaufene Reservierung gilt sofort nicht mehr; gelöscht wird sie erst beim nächsten Reservieren.
-- Buchen und das Löschen abgelaufener Reservierungen sperren dieselbe Zeile. Wer zuerst kommt, gewinnt; der andere sieht
+- Buchen, Freigeben und das Löschen abgelaufener Reservierungen sperren dieselbe Zeile. Wer zuerst kommt, gewinnt; der andere sieht
   danach den neuen Stand. Die Uhrzeit liest das Buchen deshalb erst nach dem Warten auf die Sperre.
 - Zu jeder Reservierung gehört ein geheimes Token. Der Server gibt es nur einmal heraus und speichert nur den Hash.
 

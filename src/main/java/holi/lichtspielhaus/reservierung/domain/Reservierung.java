@@ -69,11 +69,14 @@ public final class Reservierung implements AggregateRoot<Reservierung, Reservier
         }
     }
 
+    /** Bricht mit {@link BereitsGebucht} ab. Eine abgelaufene Reservierung darf freigegeben werden. */
+    public void pruefeFreigabe() {
+        pruefeNichtGebucht();
+    }
+
     /** Danach läuft die Reservierung nicht mehr ab. */
     public void buche(Buchungsangaben angaben, Instant jetzt) {
-        if (getStatus() == ReservierungStatus.GEBUCHT) {
-            throw new BereitsGebucht();
-        }
+        pruefeNichtGebucht();
         if (!istGueltig(jetzt)) {
             throw new ReservierungAbgelaufen();
         }
@@ -103,5 +106,11 @@ public final class Reservierung implements AggregateRoot<Reservierung, Reservier
 
     public ReservierungStatus getStatus() {
         return buchungsangaben == null ? ReservierungStatus.RESERVIERT : ReservierungStatus.GEBUCHT;
+    }
+
+    private void pruefeNichtGebucht() {
+        if (getStatus() == ReservierungStatus.GEBUCHT) {
+            throw new BereitsGebucht();
+        }
     }
 }

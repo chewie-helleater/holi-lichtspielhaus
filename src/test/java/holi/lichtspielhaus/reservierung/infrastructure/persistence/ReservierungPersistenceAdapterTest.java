@@ -100,6 +100,21 @@ class ReservierungPersistenceAdapterTest {
     }
 
     @Test
+    void loeschtNurDieEineReservierungSamtPlaetzen() {
+        Reservierung freizugeben = legeAn(VORSTELLUNG_ID, JETZT, new Sitzplatz(3, 7), new Sitzplatz(3, 8));
+        Reservierung andere = legeAn(VORSTELLUNG_ID, JETZT, new Sitzplatz(4, 1));
+
+        adapter.loesche(freizugeben.getId());
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(adapter.findeZuVorstellung(VORSTELLUNG_ID))
+                .extracting(Reservierung::getId).containsExactly(andere.getId());
+        assertThat(entityManager.getEntityManager()
+                .createNativeQuery("select platz from reservierung_platz").getResultList()).hasSize(1);
+    }
+
+    @Test
     void findetUnbekannteReservierungNicht() {
         assertThat(adapter.finde(new ReservierungId(UUID.randomUUID()))).isEmpty();
         assertThat(adapter.findeMitSperre(new ReservierungId(UUID.randomUUID()))).isEmpty();

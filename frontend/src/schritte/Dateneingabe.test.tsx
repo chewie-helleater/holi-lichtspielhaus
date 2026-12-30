@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { buche, ladeReservierung } from '../generated';
+import { buche, gibReservierungFrei, ladeReservierung } from '../generated';
 import { Dateneingabe } from './Dateneingabe';
 
 vi.mock('../generated');
@@ -12,6 +12,7 @@ const GEBUCHT = {} as Awaited<ReturnType<typeof buche>>;
 
 const onAbgelaufen = vi.fn();
 const onGebucht = vi.fn();
+const onFreigegeben = vi.fn();
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -39,6 +40,7 @@ function zeige() {
         onAbgelaufen={onAbgelaufen}
         onGebucht={onGebucht}
         onRestzeit={vi.fn()}
+        onFreigegeben={onFreigegeben}
       />
     </QueryClientProvider>,
   );
@@ -235,4 +237,76 @@ test('behauptet nach einem Netzfehler keinen Ablauf, weil die Buchung angekommen
 
   expect(onAbgelaufen).not.toHaveBeenCalled();
   expect(screen.getByRole('button', { name: 'Verbindlich buchen' })).toBeEnabled();
+});
+
+function waehleAnderenPlatz() {
+  fireEvent.click(screen.getByRole('button', { name: 'Anderen Platz wählen' }));
+}
+
+test('gibt die Reservierung frei', async () => {
+  vi.mocked(gibReservierungFrei).mockResolvedValue({} as Awaited<ReturnType<typeof gibReservierungFrei>>);
+  zeige();
+  waehleAnderenPlatz();
+
+  await waitFor(() => expect(onFreigegeben).toHaveBeenCalledOnce());
+  expect(gibReservierungFrei).toHaveBeenCalledExactlyOnceWith({
+    path: { reservierungId: 'reservierung-1' },
+    headers: { 'Reservierung-Token': 'geheim' },
+    throwOnError: true,
+  });
+});
+
+test('behandelt eine schon gelöschte Reservierung als freigegeben', async () => {
+  vi.mocked(gibReservierungFrei).mockRejectedValue({ type: 'urn:holi:problem:reservierung-nicht-gefunden' });
+  zeige();
+  waehleAnderenPlatz();
+
+  await waitFor(() => expect(onFreigegeben).toHaveBeenCalledOnce());
+});
+
+test('zeigt statt der Freigabe die Buchung, wenn schon gebucht ist', async () => {
+  vi.mocked(gibReservierungFrei).mockRejectedValue({ type: 'urn:holi:problem:bereits-gebucht' });
+  zeige();
+  waehleAnderenPlatz();
+
+  await waitFor(() => expect(onGebucht).toHaveBeenCalledOnce());
+  expect(onFreigegeben).not.toHaveBeenCalled();
+});
+
+test('behält die Reservierung, wenn das Freigeben scheitert, und räumt die Meldung beim Buchen weg', async () => {
+  vi.mocked(gibReservierungFrei).mockRejectedValue(new TypeError('Kein Netz'));
+  vi.mocked(buche).mockResolvedValue(GEBUCHT);
+  zeige();
+  waehleAnderenPlatz();
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(FEHLGESCHLAGEN);
+  expect(onFreigegeben).not.toHaveBeenCalled();
+  expect(screen.getByRole('timer')).toBeInTheDocument();
+
+  sendeAb();
+  await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+});
+
+test('sperrt beim Freigeben beide Buttons und fragt nicht nach dem Stand', async () => {
+  vi.mocked(gibReservierungFrei).mockReturnValue(
+    new Promise(() => {}) as unknown as ReturnType<typeof gibReservierungFrei>,
+  );
+  zeige();
+  waehleAnderenPlatz();
+
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Anderen Platz wählen' })).toBeDisabled());
+  expect(screen.getByRole('button', { name: 'Verbindlich buchen' })).toBeDisabled();
+  act(() => {
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  expect(ladeReservierung).not.toHaveBeenCalled();
+});
+
+test('sperrt das Freigeben, solange gebucht wird', async () => {
+  vi.mocked(buche).mockReturnValue(new Promise(() => {}) as unknown as ReturnType<typeof buche>);
+  zeige();
+  fuelleAus();
+  sendeAb();
+
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Anderen Platz wählen' })).toBeDisabled());
 });

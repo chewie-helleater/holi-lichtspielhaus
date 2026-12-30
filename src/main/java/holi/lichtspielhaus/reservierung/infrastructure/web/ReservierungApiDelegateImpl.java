@@ -43,4 +43,11 @@ class ReservierungApiDelegateImpl implements ReservierungApiDelegate {
         return ResponseEntity.status(HttpStatus.CREATED).body(mapper.zuBuchung(reservierungUseCase.buche(
                 new ReservierungId(reservierungId), new ZugriffsToken(token), mapper.zuAngaben(anfrage))));
     }
+
+    @Override
+    @Transactional
+    public ResponseEntity<Void> gibReservierungFrei(UUID reservierungId, String token) {
+        reservierungUseCase.gibFrei(new ReservierungId(reservierungId), new ZugriffsToken(token));
+        return ResponseEntity.noContent().build();
+    }
 }

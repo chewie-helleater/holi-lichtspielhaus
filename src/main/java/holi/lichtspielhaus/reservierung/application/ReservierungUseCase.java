@@ -20,6 +20,13 @@ public interface ReservierungUseCase {
     ReservierungAnsicht zeige(ReservierungId id, ZugriffsToken token);
 
     /**
+     * Gibt alle Plätze der Reservierung sofort frei.
+     *
+     * <p>Bricht mit {@code ReservierungNichtGefunden} oder {@code BereitsGebucht} ab.
+     */
+    void gibFrei(ReservierungId id, ZugriffsToken token);
+
+    /**
      * Bucht alle Plätze der Reservierung verbindlich.
      *
      * <p>Bricht mit {@code ReservierungNichtGefunden}, {@code BereitsGebucht}, {@code ReservierungAbgelaufen} oder

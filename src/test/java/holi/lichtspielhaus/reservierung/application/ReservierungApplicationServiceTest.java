@@ -9,6 +9,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import holi.lichtspielhaus.reservierung.domain.BereitsGebucht;
 import holi.lichtspielhaus.reservierung.domain.Buchungsangaben;
 import holi.lichtspielhaus.reservierung.domain.Gast;
 import holi.lichtspielhaus.reservierung.domain.PlatzBereitsVergeben;
@@ -176,5 +177,34 @@ class ReservierungApplicationServiceTest {
             assertThatExceptionOfType(ReservierungNichtGefunden.class)
                     .isThrownBy(() -> service.zeige(id, ZugriffsToken.neu()));
         }
+    }
+
+    @Test
+    void gibtDieReservierungUnterSperreFrei() {
+        ZugriffsToken token = ZugriffsToken.neu();
+        Reservierung reservierung = Reservierung.anlegen(token.hash(), ID, BEGINN, PLAETZE, JETZT);
+        when(reservierungRepository.findeMitSperre(reservierung.getId())).thenReturn(Optional.of(reservierung));
+
+        service.gibFrei(reservierung.getId(), token);
+
+        verify(reservierungRepository).loesche(reservierung.getId());
+    }
+
+    @Test
+    void gibtFremdeUnbekannteUndGebuchteNichtFrei() {
+        ZugriffsToken token = ZugriffsToken.neu();
+        Reservierung gebucht = Reservierung.anlegen(token.hash(), ID, BEGINN, PLAETZE, JETZT);
+        gebucht.buche(ANGABEN, JETZT);
+        ReservierungId unbekannt = new ReservierungId(UUID.randomUUID());
+        when(reservierungRepository.findeMitSperre(gebucht.getId())).thenReturn(Optional.of(gebucht));
+        when(reservierungRepository.findeMitSperre(unbekannt)).thenReturn(Optional.empty());
+
+        assertThatExceptionOfType(BereitsGebucht.class).isThrownBy(() -> service.gibFrei(gebucht.getId(), token));
+        assertThatExceptionOfType(ReservierungNichtGefunden.class)
+                .isThrownBy(() -> service.gibFrei(gebucht.getId(), ZugriffsToken.neu()));
+        assertThatExceptionOfType(ReservierungNichtGefunden.class)
+                .isThrownBy(() -> service.gibFrei(unbekannt, token));
+
+        verify(reservierungRepository, never()).loesche(any());
     }
 }

@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import { type ComponentProps, type SubmitEvent, useState } from 'react';
-import { buche, type BuchungAnfrage } from '../generated';
+import { buche, type BuchungAnfrage, gibReservierungFrei } from '../generated';
 import { Meldung } from '../Meldung';
 import { type Feldfehler, liesAnfrage, pruefe } from '../reservierung/buchungsformular';
 import { fehlertyp } from '../reservierung/fehlertyp';
@@ -11,6 +11,8 @@ import { Buchungsuebersicht } from './Buchungsuebersicht';
 import type { GewaehlteVorstellung } from './FilmAuswahl';
 import type { AktiveReservierung } from './PlatzAuswahl';
 
+const FEHLGESCHLAGEN = 'Das hat nicht geklappt. Bitte versuche es erneut.';
+
 type Eigenschaften = {
   vorstellung: GewaehlteVorstellung;
   reservierung: AktiveReservierung;
@@ -18,9 +20,17 @@ type Eigenschaften = {
   onGebucht: () => void;
   /** Neuer Endzeitpunkt, wie ihn der Server nennt. */
   onRestzeit: (endzeitpunkt: number) => void;
+  onFreigegeben: () => void;
 };
 
-export function Dateneingabe({ vorstellung, reservierung, onAbgelaufen, onGebucht, onRestzeit }: Eigenschaften) {
+export function Dateneingabe({
+  vorstellung,
+  reservierung,
+  onAbgelaufen,
+  onGebucht,
+  onRestzeit,
+  onFreigegeben,
+}: Eigenschaften) {
   const [feldfehler, setFeldfehler] = useState<Feldfehler>({});
   const [hinweis, setHinweis] = useState<string>();
   const buchung = useMutation({
@@ -43,10 +53,30 @@ export function Dateneingabe({ vorstellung, reservierung, onAbgelaufen, onGebuch
         case 'reservierung-nicht-gefunden':
           return onAbgelaufen();
         default:
-          setHinweis('Das hat nicht geklappt. Bitte versuche es erneut.');
+          setHinweis(FEHLGESCHLAGEN);
       }
     },
   });
+  const freigabe = useMutation({
+    networkMode: 'always',
+    mutationFn: () =>
+      gibReservierungFrei({
+        path: { reservierungId: reservierung.reservierungId },
+        headers: { 'Reservierung-Token': reservierung.token },
+        throwOnError: true,
+      }),
+    onSuccess: () => onFreigegeben(),
+    onError: (fehler) => {
+      switch (fehlertyp(fehler)) {
+        // Schon gelöscht, damit ist der Platz frei
+        case 'reservierung-nicht-gefunden':
+          return onFreigegeben();
+        case 'bereits-gebucht':
+          return onGebucht();
+      }
+    },
+  });
+  const sendet = buchung.isPending || freigabe.isPending;
   const restzeit = useRestzeit(reservierung.endzeitpunkt, () => {
     // Nach einem Buchungsversuch weiß nur der Server, ob die Plätze gebucht oder verfallen sind
     if (buchung.isIdle) {
@@ -54,8 +84,8 @@ export function Dateneingabe({ vorstellung, reservierung, onAbgelaufen, onGebuch
     }
   });
   useRueckkehr(async () => {
-    // Beim Senden kennt gleich die Antwort auf die Buchung den Stand
-    if (buchung.isPending) {
+    // Beim Senden kennt gleich die Antwort darauf den Stand
+    if (sendet) {
       return;
     }
     // Ohne Antwort läuft der Countdown weiter
@@ -79,6 +109,7 @@ export function Dateneingabe({ vorstellung, reservierung, onAbgelaufen, onGebuch
     const fehler = pruefe(anfrage);
     setFeldfehler(fehler);
     setHinweis(undefined);
+    freigabe.reset();
     const [erstes] = Object.keys(fehler);
     if (erstes) {
       formular.querySelector<HTMLInputElement>(`[name=${erstes}]`)?.focus();
@@ -94,6 +125,10 @@ export function Dateneingabe({ vorstellung, reservierung, onAbgelaufen, onGebuch
       <p role="timer" className="restzeit">
         Noch {minuten}:{sekunden} Minuten reserviert
       </p>
+      <button type="button" disabled={sendet} onClick={() => freigabe.mutate()}>
+        Anderen Platz wählen
+      </button>
+      {freigabe.isError && <Meldung text={FEHLGESCHLAGEN} />}
       <form className="formular" noValidate onSubmit={sendeAb}>
         <Eingabe name="name" text="Name" fehler={feldfehler.name} required maxLength={200} autoComplete="name" />
         <Eingabe
@@ -137,7 +172,7 @@ export function Dateneingabe({ vorstellung, reservierung, onAbgelaufen, onGebuch
         />
         <Eingabe name="newsletter" text="Ich möchte den Newsletter erhalten (optional)" type="checkbox" />
         {hinweis && <Meldung text={hinweis} />}
-        <button type="submit" className="hauptaktion" disabled={buchung.isPending}>
+        <button type="submit" className="hauptaktion" disabled={sendet}>
           Verbindlich buchen
         </button>
       </form>

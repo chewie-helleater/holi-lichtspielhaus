@@ -126,6 +126,16 @@ class ReservierungTest {
     }
 
     @Test
+    void laesstSichVorDemBuchenFreigebenDanachNicht() {
+        Reservierung reservierung = anlegen(JETZT);
+        assertThatNoException().isThrownBy(reservierung::pruefeFreigabe);
+
+        reservierung.buche(angaben(GEBURTSDATUM), JETZT);
+
+        assertThatExceptionOfType(BereitsGebucht.class).isThrownBy(reservierung::pruefeFreigabe);
+    }
+
+    @Test
     void erlaubtZugriffNurMitDemRichtigenToken() {
         ZugriffsToken token = ZugriffsToken.neu();
         Reservierung reservierung = Reservierung.anlegen(token.hash(), VORSTELLUNG_ID, BEGINN, PLAETZE, JETZT);
