@@ -27,6 +27,9 @@ description: Erstellt oder aktualisiert die Architekturdokumentation arc42/ARC42
 ## Diagramme
 
 - Struktur als C4-Diagramm: Kontext in Kapitel 3, Container und Komponenten in Kapitel 5.
+- C4-Diagramme als Mermaid-`flowchart` schreiben, nicht mit `C4Context`, `C4Component` oder `C4Deployment`: Die zeichnen
+  Pfeile und Beschriftungen immer dunkelgrau, im dunklen Farbschema sind sie unlesbar. Aufbau und Farben (`classDef`)
+  von den vorhandenen Diagrammen übernehmen.
 - Abläufe als Sequenzdiagramm in Kapitel 6.
 
 ## Inhalt

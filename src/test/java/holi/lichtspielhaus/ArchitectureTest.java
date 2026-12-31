@@ -3,6 +3,7 @@ package holi.lichtspielhaus;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
 import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.core.importer.ImportOption;
@@ -20,26 +21,23 @@ import org.springframework.modulith.core.ApplicationModules;
 @AnalyzeClasses(packages = "holi.lichtspielhaus", importOptions = ImportOption.DoNotIncludeTests.class)
 class ArchitectureTest {
 
-    // allowEmptyShould: bis zum ersten Modul gibt es weder domain noch application
     @ArchTest
     static final ArchRule CORE_KENNT_KEINE_OBSERVABILITY = noClasses()
             .that().resideInAnyPackage("..domain..", "..application..")
-            .should().dependOnClassesThat().resideInAnyPackage("io.micrometer..", "io.opentelemetry..")
-            .allowEmptyShould(true);
+            .should().dependOnClassesThat().resideInAnyPackage("io.micrometer..", "io.opentelemetry..");
 
     // Verhindert u. a., dass ein Use Case das generierte ApiDelegate implementiert
     @ArchTest
     static final ArchRule CORE_KENNT_KEINE_ADAPTER = noClasses()
             .that().resideInAnyPackage("..domain..", "..application..")
             .should().dependOnClassesThat().resideInAnyPackage(
-                    "..infrastructure..", "org.springframework.web..", "org.springframework.http..")
-            .allowEmptyShould(true);
+                    "..infrastructure..", "org.springframework.web..", "org.springframework.http..");
 
     @ArchTest
-    static final ArchRule DDD_BAUSTEINE = JMoleculesDddRules.all().allowEmptyShould(true);
+    static final ArchRule DDD_BAUSTEINE = JMoleculesDddRules.all();
 
     @ArchTest
-    static final ArchRule ONION_ARCHITEKTUR = JMoleculesArchitectureRules.ensureOnionSimple().allowEmptyShould(true);
+    static final ArchRule ONION_ARCHITEKTUR = JMoleculesArchitectureRules.ensureOnionSimple();
 
     // Die Onion-Regel übergeht Klassen ohne Ring stillschweigend
     @ArchTest
@@ -47,8 +45,7 @@ class ArchitectureTest {
             .that().resideInAPackage("holi.lichtspielhaus.*..")
             .and().resideOutsideOfPackage("..generated..")
             .and().doNotHaveSimpleName("package-info")
-            .should(ArchCondition.from(new LiegtInEinemRing()))
-            .allowEmptyShould(true);
+            .should(ArchCondition.from(new LiegtInEinemRing()));
 
     // Innerhalb des Infrastruktur-Rings erlaubt die Onion-Regel jeden Zugriff
     @ArchTest
@@ -56,15 +53,18 @@ class ArchitectureTest {
             .that().resideInAPackage("..infrastructure..")
             .and().resideOutsideOfPackage("..infrastructure.persistence..")
             .should().dependOnClassesThat().resideInAPackage("..infrastructure.persistence..")
-            .orShould().dependOnClassesThat().areAssignableTo(Repository.class)
-            .allowEmptyShould(true);
+            .orShould().dependOnClassesThat().areAssignableTo(Repository.class);
+
+    // Spring Modulith erlaubt jeden Zugriff auf freigegebene Typen; hier darf ihn nur ein Adapter nutzen
+    @ArchTest
+    static final ArchRule ANDERE_MODULE_NUR_UEBER_PORT_UND_ADAPTER = slices()
+            .matching("holi.lichtspielhaus.(*).[application|domain]..")
+            .should().notDependOnEachOther();
 
     @ArchTest
     static final ArchRule MAPPER_NUTZEN_MAPSTRUCT = classes()
-            .that().resideInAPackage("..infrastructure..")
-            .and().haveSimpleNameEndingWith("Mapper")
-            .should().beAnnotatedWith(Mapper.class)
-            .allowEmptyShould(true);
+            .that().haveSimpleNameEndingWith("Mapper")
+            .should().beAnnotatedWith(Mapper.class);
 
     // Ausgenommen: main und vom Compiler oder von Lombok erzeugte Methoden
     @ArchTest
@@ -73,8 +73,7 @@ class ArchitectureTest {
             .and().doNotHaveModifier(JavaModifier.SYNTHETIC)
             .and().haveNameNotMatching("main|\\$.*")
             .and().areDeclaredInClassesThat().resideOutsideOfPackage("..generated..")
-            .should(ArchCondition.from(new IstFactoryOderBuilder()))
-            .allowEmptyShould(true);
+            .should(ArchCondition.from(new IstFactoryOderBuilder()));
 
     @Test
     void modulstrukturIstGueltig() {

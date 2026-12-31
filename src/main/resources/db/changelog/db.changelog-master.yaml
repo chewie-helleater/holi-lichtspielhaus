@@ -1,1 +1,10 @@
-databaseChangeLog: []
+databaseChangeLog:
+  - include:
+      file: 001-programm.yaml
+      relativeToChangelogFile: true
+  - include:
+      file: 002-reservierung.yaml
+      relativeToChangelogFile: true
+  - include:
+      file: 003-buchung.yaml
+      relativeToChangelogFile: true

@@ -5,8 +5,24 @@ spring:
     url: ${DB_URL}
     username: ${DB_USER}
     password: ${DB_PASSWORD}
+  jackson:
+    # Der Contract kennt fehlende Felder, aber kein null
+    default-property-inclusion: non_null
+    deserialization:
+      # Sonst würde aus Platz 1.9 stillschweigend Platz 1
+      accept-float-as-int: false
   jpa:
     open-in-view: false
+  mvc:
+    problemdetails:
+      enabled: true
+
+springdoc:
+  # Im Betrieb nicht öffentlich zeigen; docker-compose.yml schaltet beides ein
+  swagger-ui:
+    enabled: false
+  api-docs:
+    enabled: false
 
 management:
   tracing:

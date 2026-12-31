@@ -13,6 +13,8 @@ paths:
 - Zeitpunkte als `format: date-time` in UTC (`2027-01-15T19:30:00Z`), reine Datumsangaben als `format: date`.
 - Auch Fehlerantworten beschreiben.
 - Alle Pfade gelten relativ zu `/api` (`servers`); `/api` nicht in den Pfaden wiederholen.
-- Nach Änderungen `mvn generate-sources` ausführen. Der Code landet in
-  `holi.lichtspielhaus.reservierung.infrastructure.web.generated`. Den Client des Frontends erzeugt
-  `npm run generate` in `frontend/`.
+- Nach Änderungen `mvn generate-sources` ausführen. Der Code landet je Modul in
+  `holi.lichtspielhaus.<modul>.infrastructure.web.generated`. Den Client des Frontends erzeugt `npm run generate` in
+  `frontend/`.
+- Neue Tags und Schemas in `pom.xml` bei der Generator-Ausführung des Moduls eintragen (`apisToGenerate`,
+  `modelsToGenerate`), sonst entsteht dafür kein Code.

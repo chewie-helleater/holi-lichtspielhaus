@@ -25,6 +25,8 @@ services:
       DB_PASSWORD: holi_lichtspiel
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-lgtm:4318
       MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED: "true"
+      SPRINGDOC_SWAGGERUI_ENABLED: "true"
+      SPRINGDOC_APIDOCS_ENABLED: "true"
     depends_on:
       postgres:
         condition: service_healthy

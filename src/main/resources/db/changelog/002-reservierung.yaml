@@ -1,0 +1,78 @@
+databaseChangeLog:
+  - changeSet:
+      id: 002-tabellen-reservierung
+      author: lichtspielhaus
+      changes:
+        - createTable:
+            tableName: reservierung
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_reservierung
+              - column:
+                  name: vorstellung_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: token_hash
+                  type: char(64)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: varchar(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: gueltig_bis
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+        - createIndex:
+            tableName: reservierung
+            indexName: ix_reservierung_vorstellung
+            columns:
+              - column:
+                  name: vorstellung_id
+        - createTable:
+            tableName: reservierung_platz
+            columns:
+              - column:
+                  name: reservierung_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: vorstellung_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: reihe
+                  type: int
+                  constraints:
+                    nullable: false
+              - column:
+                  name: platz
+                  type: int
+                  constraints:
+                    nullable: false
+        - addPrimaryKey:
+            tableName: reservierung_platz
+            constraintName: pk_reservierung_platz
+            columnNames: reservierung_id, reihe, platz
+        - addForeignKeyConstraint:
+            constraintName: fk_reservierung_platz_reservierung
+            baseTableName: reservierung_platz
+            baseColumnNames: reservierung_id
+            referencedTableName: reservierung
+            referencedColumnNames: id
+            onDelete: CASCADE
+        - addUniqueConstraint:
+            constraintName: uk_platz_je_vorstellung
+            tableName: reservierung_platz
+            columnNames: vorstellung_id, reihe, platz
