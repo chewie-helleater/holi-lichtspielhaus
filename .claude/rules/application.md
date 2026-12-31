@@ -11,7 +11,8 @@ Use-Case-Implementierungen sind reine Integrationen nach IOSP.
 - Reihenfolge für Commands: **Daten laden → Domain-Objekte erstellen → Validieren → Daten speichern**.
   „Validieren“ meint Regeln über mehrere Objekte hinweg; Invarianten prüft das Domain-Objekt beim Erzeugen.
 - Abfragen laden Daten über einen Port und geben sie zurück.
-- Aufgerufen werden nur Ports, Aggregates und Domain Services.
+- Aufgerufen werden nur Ports, Aggregates, Domain Services und MapStruct-Mapper.
+- Ergebnisse für andere Module übersetzt ein Mapper in `application`. Er übersetzt nur; das Laden bleibt im Use Case.
 - Keine Schleifen, Bedingungen oder Berechnungen. Solche Logik gehört in Aggregates oder Value Objects,
   sonst in einen Domain Service.
 - Kein `@Transactional`; die Transaktionsgrenze liegt im eingehenden Adapter.

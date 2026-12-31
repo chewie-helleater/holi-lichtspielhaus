@@ -17,6 +17,13 @@ spring:
     problemdetails:
       enabled: true
 
+springdoc:
+  # Im Betrieb nicht öffentlich zeigen; docker-compose.yml schaltet beides ein
+  swagger-ui:
+    enabled: false
+  api-docs:
+    enabled: false
+
 management:
   tracing:
     sampling:

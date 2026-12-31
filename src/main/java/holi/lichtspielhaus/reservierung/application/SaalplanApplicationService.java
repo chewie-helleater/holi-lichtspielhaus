@@ -18,6 +18,7 @@ class SaalplanApplicationService implements SaalplanUseCase {
 
     @Override
     public Saalplan ladeSaalplan(VorstellungId id) {
+        // Sonst sähe eine unbekannte Vorstellung wie ein leerer Saal aus
         vorstellungPort.finde(id).orElseThrow(() -> new VorstellungNichtGefunden(id));
         return Saalplan.aus(reservierungRepository.findeZuVorstellung(id), clock.instant());
     }

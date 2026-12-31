@@ -19,7 +19,7 @@ interface ReservierungJpaRepository extends JpaRepository<ReservierungJpaEntity,
     @Query("select r from ReservierungJpaEntity r join fetch r.plaetze where r.id = :id")
     Optional<ReservierungJpaEntity> finde(UUID id);
 
-    // Ohne join fetch: PostgreSQL lehnt FOR UPDATE mit Outer Join ab
+    // Ohne join fetch: Die Sperre der Reservierung genügt, sonst würden unnötig auch ihre Plätze gesperrt
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select r from ReservierungJpaEntity r where r.id = :id")
     Optional<ReservierungJpaEntity> findeMitSperre(UUID id);

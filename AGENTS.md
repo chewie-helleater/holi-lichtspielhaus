@@ -150,6 +150,9 @@ Die folgenden Standards gelten projektweit und sind nicht optional:
 - Sicherheits- und Qualitätsprüfungen: OWASP Dependency Check, SonarQube, ArchUnit, PMD,
   Checkstyle, SpotBugs; im Frontend ESLint und `npm audit`. Ausgelieferte npm-Pakete DÜRFEN keine bekannten
   Schwachstellen haben.
+- Mapping: Objekte zwischen Schichten oder Modulen MÜSSEN mit MapStruct übersetzt werden, in jeder Schicht. Kein Mapping
+  ist das Verpacken eines einzelnen Werts (z. B. `new OrderId(wert)`) und das Zusammenfassen ganzer Domain-Objekte in
+  einem Ergebnis. Die Details stehen in `.claude/rules/mapping.md`.
 - Schichtgrenzen: `application` und `domain` DÜRFEN keine Typen aus `org.springframework.web..`,
   `org.springframework.http..` oder `infrastructure` verwenden.
 - Transaktionsgrenze: `@Transactional` DARF nicht in `application..` platziert werden;

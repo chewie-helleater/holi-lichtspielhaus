@@ -22,11 +22,13 @@ import org.springframework.transaction.annotation.Transactional;
 class ReservierungApiDelegateImpl implements ReservierungApiDelegate {
 
     private final ReservierungUseCase reservierungUseCase;
+    private final PlatzangabenPruefung platzangabenPruefung;
     private final ReservierungWebMapper mapper;
 
     @Override
     @Transactional
     public ResponseEntity<NeueReservierung> reserviere(UUID vorstellungId, ReservierungAnfrage anfrage) {
+        platzangabenPruefung.pruefe(anfrage.getPlaetze());
         return ResponseEntity.status(HttpStatus.CREATED).body(mapper.zuAntwort(reservierungUseCase.reserviere(
                 new VorstellungId(vorstellungId), mapper.zuSitzplaetzen(anfrage.getPlaetze()))));
     }

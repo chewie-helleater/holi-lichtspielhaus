@@ -27,12 +27,15 @@ Weitere Vorgaben stehen in `AGENTS.md`.
 ## 3 Kontextabgrenzung
 
 ```mermaid
-C4Context
-    Person(gast, "Gast", "Reserviert und bucht einen Sitzplatz")
-    System(reservierung, "Online-Sitzplatzreservierung", "Spring-Boot-Anwendung")
-    System_Ext(otel, "Observability-Plattform", "Empfängt Traces und Metriken")
-    Rel(gast, reservierung, "Nutzt", "HTTP, im Betrieb HTTPS")
-    Rel(reservierung, otel, "Sendet Traces und Metriken", "OTLP/HTTP")
+flowchart TB
+    gast(["<b>Gast</b><br/>[Person]<br/>Reserviert und bucht einen Sitzplatz"]):::person
+    app["<b>Online-Sitzplatzreservierung</b><br/>[System]<br/>Spring-Boot-Anwendung"]:::system
+    otel["<b>Observability-Plattform</b><br/>[Externes System]<br/>Empfängt Traces und Metriken"]:::extern
+    gast -->|"Nutzt<br/>[HTTP, im Betrieb HTTPS]"| app
+    app -->|"Sendet Traces und Metriken<br/>[OTLP/HTTP]"| otel
+    classDef person fill:#08427b,stroke:#5b9bd5,color:#ffffff
+    classDef system fill:#1168bd,stroke:#5b9bd5,color:#ffffff
+    classDef extern fill:#5f6368,stroke:#a0a4a8,color:#ffffff
 ```
 
 ## 4 Lösungsstrategie
@@ -51,30 +54,87 @@ C4Context
 | Modul im Backend | Aufgabe |
 |---|---|
 | `programm` | Filme und Vorstellungen. Ergänzt beim Start die Vorstellungen der nächsten 14 Tage. |
-| `reservierung` | Saalplan, Reservierungen für fünf Minuten und verbindliche Buchungen. Holt Angaben zur Vorstellung über den eigenen `VorstellungPort`; dessen Adapter ruft `programm` auf. |
+| `reservierung` | Saalplan, Reservierungen für fünf Minuten und verbindliche Buchungen. |
 
 ```mermaid
-C4Component
-    Container(frontend, "Frontend", "React", "Oberfläche im Browser")
-    Container_Boundary(backend, "Backend") {
-        Component(reservierung, "reservierung", "Spring-Modulith-Modul", "Saalplan, Reservierungen, Buchungen")
-        Component(programm, "programm", "Spring-Modulith-Modul", "Filme und Vorstellungen")
-    }
-    ContainerDb(db, "postgres", "PostgreSQL 16", "Daten beider Module")
-    Rel(frontend, reservierung, "Reserviert, bucht, gibt frei", "HTTP /api")
-    Rel(frontend, programm, "Lädt das Programm", "HTTP /api")
-    Rel(reservierung, programm, "Sucht Vorstellungen", "VorstellungPort")
-    Rel(reservierung, db, "Liest und schreibt", "JDBC")
-    Rel(programm, db, "Liest und schreibt", "JDBC")
+flowchart TB
+    frontend["<b>Frontend</b><br/>[Container: React]<br/>Oberfläche im Browser"]:::system
+    subgraph backend["Backend"]
+        reservierung["<b>reservierung</b><br/>[Modul]<br/>Saalplan, Reservierungen, Buchungen"]:::baustein
+        programm["<b>programm</b><br/>[Modul]<br/>Filme und Vorstellungen"]:::baustein
+    end
+    db[("<b>postgres</b><br/>[Container: PostgreSQL 16]<br/>Daten beider Module")]:::system
+    frontend -->|"Reserviert, bucht, gibt frei<br/>[HTTP /api]"| reservierung
+    frontend -->|"Lädt das Programm<br/>[HTTP /api]"| programm
+    reservierung -->|"Sucht Vorstellungen<br/>[VorstellungPort]"| programm
+    reservierung -->|"Liest und schreibt<br/>[JDBC]"| db
+    programm -->|"Liest und schreibt<br/>[JDBC]"| db
+    style backend fill:none,stroke:#8a8f94,stroke-dasharray:5 5
+    classDef system fill:#1168bd,stroke:#5b9bd5,color:#ffffff
+    classDef baustein fill:#2d6a9f,stroke:#8fc1e8,color:#ffffff
 ```
 
-| Modul | Eingehende Ports | Ausgehende Ports |
-|---|---|---|
-| `programm` | `ProgrammUseCase`, `SpielplanUseCase`, `VorstellungUseCase` (für andere Module freigegeben) | `FilmRepository`, `VorstellungRepository` |
-| `reservierung` | `SaalplanUseCase`, `ReservierungUseCase` | `ReservierungRepository`, `VorstellungPort` |
+`reservierung` nutzt `programm`, umgekehrt gibt es keinen Zugriff. Die Regeln dazu stehen unter
+[Modulgrenzen](#modulgrenzen).
 
-Aggregate Root in `reservierung` ist die `Reservierung`. Sie umfasst eine Menge von Plätzen; der Contract erlaubt derzeit
-genau einen. Eine Reservierung lässt sich vorzeitig freigeben, eine Buchung nicht.
+Die Endpunkte in den folgenden Abschnitten liegen unter `/api`. Verbindlich ist der Contract `openapi/openapi.yaml`.
+Bei den Fehlern steht nur der Name aus `urn:holi:problem:<name>`. Jede Anfrage mit Parametern kann zusätzlich 400 ohne
+eigenen `type` ergeben, wenn ihr Format nicht stimmt.
+
+### Modul `programm`
+
+Kennt die Filme und ihre Vorstellungen.
+
+| Endpunkt | Aufgabe | Erfolg | Fachliche Fehler |
+|---|---|---|---|
+| `GET /filme` | Filme mit ihren kommenden Vorstellungen | 200 | keine |
+
+| Eingehender Port | Aufgabe | Aufgerufen von |
+|---|---|---|
+| `ProgrammUseCase` | Filme mit kommenden Vorstellungen laden | Web-Adapter |
+| `SpielplanUseCase` | Vorstellungen der nächsten 14 Tage ergänzen | Adapter `infrastructure.start` beim Start |
+| `VorstellungUseCase` | Eine Vorstellung mit Filmtitel und Beginn suchen | anderen Modulen |
+
+- **Ausgehende Ports:** `FilmRepository` und `VorstellungRepository` zur Datenbank
+- **Für andere Module freigegeben:** nur `VorstellungUseCase` und sein Ergebnis `VorstellungErgebnis`
+
+### Modul `reservierung`
+
+Zeigt den Saalplan, reserviert Plätze für fünf Minuten und nimmt verbindliche Buchungen an.
+
+| Endpunkt | Aufgabe | Erfolg | Fachliche Fehler |
+|---|---|---|---|
+| `GET /vorstellungen/{vorstellungId}/saalplan` | Alle Plätze mit ihrem Status | 200 | 404 `vorstellung-nicht-gefunden` |
+| `POST /vorstellungen/{vorstellungId}/reservierungen` | Platz für fünf Minuten reservieren, liefert ID und Token | 201 | 404 `vorstellung-nicht-gefunden`<br>409 `platz-vergeben`<br>409 `vorstellung-begonnen` |
+| `GET /reservierungen/{reservierungId}` | Stand der eigenen Reservierung | 200 | 404 `reservierung-nicht-gefunden`<br>410 `reservierung-abgelaufen` |
+| `DELETE /reservierungen/{reservierungId}` | Eigene Reservierung vorzeitig freigeben | 204 | 404 `reservierung-nicht-gefunden`<br>409 `bereits-gebucht` |
+| `POST /reservierungen/{reservierungId}/buchung` | Reservierung verbindlich buchen | 201 | 400 `angaben-ungueltig`<br>404 `reservierung-nicht-gefunden`<br>409 `bereits-gebucht`<br>410 `reservierung-abgelaufen` |
+
+Alle Endpunkte unter `/reservierungen` verlangen das Token im Header `Reservierung-Token`, siehe
+[Zugriff auf eine Reservierung](#zugriff-auf-eine-reservierung).
+
+| Eingehender Port | Aufgabe | Aufgerufen von |
+|---|---|---|
+| `SaalplanUseCase` | Saalplan einer Vorstellung laden | Web-Adapter |
+| `ReservierungUseCase` | Reservieren, ansehen, buchen, freigeben | Web-Adapter |
+
+- **Ausgehende Ports:** `ReservierungRepository` zur Datenbank, `VorstellungPort` zum Modul `programm`
+- **Für andere Module freigegeben:** nichts
+
+Aggregate Root ist die `Reservierung`. Sie umfasst eine Menge von Plätzen; der Contract erlaubt derzeit genau einen.
+Eine Reservierung lässt sich vorzeitig freigeben, eine Buchung nicht.
+
+#### Zugriff auf `programm`
+
+Der einzige direkte Zugriff liegt im Paket `reservierung.infrastructure.programm`: `ProgrammAdapter` implementiert den
+`VorstellungPort`, ruft `VorstellungUseCase` auf und übersetzt `VorstellungErgebnis` mit `ProgrammMapper` in die eigene
+`Vorstellung`. Auf die Tabellen von `programm` greift `reservierung` nicht zu.
+
+| Use Case in `reservierung` | Wozu er die Vorstellung braucht |
+|---|---|
+| Saalplan laden | Prüfen, ob es sie gibt. Sonst sähe eine unbekannte Vorstellung wie ein leerer Saal aus. |
+| Reservieren | Prüfen, ob es sie gibt und ob sie schon begonnen hat |
+| Ansehen und buchen | Filmtitel und Beginn für die Antwort |
 
 ## 6 Laufzeitsicht
 
@@ -157,17 +217,21 @@ ist sofort für alle frei. Eine schon gelöschte Reservierung (404) gilt im Fron
 ## 7 Verteilungssicht
 
 ```mermaid
-C4Deployment
-    Deployment_Node(compose, "Docker Compose") {
-        Container(app, "sitzplan-api", "Spring Boot, Java 27, enthält das gebaute React-Frontend", "Port 8080")
-        ContainerDb(db, "postgres", "PostgreSQL 16", "Reservierungsdaten")
-        Container(lgtm, "otel-lgtm", "OpenTelemetry Collector, Grafana", "Port 3000, nur lokal")
-    }
-    Rel(app, db, "Liest und schreibt", "JDBC")
-    Rel(app, lgtm, "Sendet Traces und Metriken", "OTLP/HTTP 4318")
+flowchart TB
+    subgraph compose["Docker Compose"]
+        app["<b>sitzplan-api</b><br/>[Container: Spring Boot, Java 27]<br/>Enthält das gebaute React-Frontend<br/>Port 8080"]:::system
+        db[("<b>postgres</b><br/>[Container: PostgreSQL 16]<br/>Daten beider Module")]:::system
+        lgtm["<b>otel-lgtm</b><br/>[Container: OpenTelemetry Collector, Grafana]<br/>Port 3000, nur lokal"]:::extern
+    end
+    app -->|"Liest und schreibt<br/>[JDBC]"| db
+    app -->|"Sendet Traces und Metriken<br/>[OTLP/HTTP 4318]"| lgtm
+    style compose fill:none,stroke:#8a8f94,stroke-dasharray:5 5
+    classDef system fill:#1168bd,stroke:#5b9bd5,color:#ffffff
+    classDef extern fill:#5f6368,stroke:#a0a4a8,color:#ffffff
 ```
 
-`otel-lgtm` ist für Entwicklung und Demo gedacht, nicht für den Produktivbetrieb.
+`otel-lgtm` ist für Entwicklung und Demo gedacht, nicht für den Produktivbetrieb. Dasselbe gilt für die Swagger UI: Sie
+ist standardmäßig aus, nur `docker-compose.yml` schaltet sie ein.
 
 ## 8 Querschnittliche Konzepte
 

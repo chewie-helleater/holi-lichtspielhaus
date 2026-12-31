@@ -41,7 +41,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 @WebMvcTest(ReservierungApiController.class)
-@Import({ReservierungApiDelegateImpl.class, ReservierungWebMapperImpl.class})
+@Import({ReservierungApiDelegateImpl.class, PlatzangabenPruefung.class, ReservierungWebMapperImpl.class})
 class ReservierungAnsehenTest {
 
     private static final ReservierungId ID =

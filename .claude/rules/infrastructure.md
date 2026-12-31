@@ -38,13 +38,3 @@ paths:
 - HTTP-Anfragen und Aufrufe zwischen Modulen werden automatisch erfasst; dafür keine eigenen Spans anlegen.
 - Werte mit vielen Ausprägungen (z. B. eine Reservierungs-ID) nur als `highCardinalityKeyValue`, sonst
   wächst die Zahl der Metriken unkontrolliert.
-
-## Mapping
-
-- Mapper MÜSSEN mit MapStruct (`@Mapper`) umgesetzt sein und auf `Mapper` enden. Nur dann nehmen JaCoCo und PITest die
-  generierten `*MapperImpl` aus; ein ArchUnit-Test prüft die Annotation.
-- Ein Mapper ist ein Interface. Was MapStruct nicht erzeugen kann, steht in einer `default`-Methode.
-- Eine abstrakte Klasse ist die Ausnahme, etwa wenn der Mapper eine andere Bean braucht. Grund als Kommentar angeben.
-- Mapper übersetzen nur. Validierung und Fachlogik gehören nicht hinein.
-- Als Spring-Bean registriert MapStruct sie automatisch. Nicht zugeordnete Zielfelder brechen den Build ab; bewusst
-  ausgelassene mit `@Mapping(target = "…", ignore = true)` kennzeichnen.

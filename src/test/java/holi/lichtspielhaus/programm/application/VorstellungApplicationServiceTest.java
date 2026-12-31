@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
@@ -29,6 +30,9 @@ class VorstellungApplicationServiceTest {
 
     @Mock
     private FilmRepository filmRepository;
+
+    @Spy
+    private VorstellungErgebnisMapper mapper = new VorstellungErgebnisMapperImpl();
 
     @InjectMocks
     private VorstellungApplicationService service;

@@ -30,6 +30,7 @@ docker compose up --build
 | Dienst | Adresse |
 |---|---|
 | Anwendung | http://localhost:8080 |
+| API-Dokumentation (Swagger UI) | http://localhost:8080/swagger-ui.html |
 | Zustand der Anwendung | http://localhost:8080/actuator/health |
 | Grafana (Traces und Metriken) | http://localhost:3000 |
 
@@ -57,6 +58,9 @@ Das so gestartete Backend zeigt keine Oberfläche. Das Frontend läuft daneben u
 ```bash
 cd frontend && npm ci && npm run dev
 ```
+
+Die Swagger UI ist nur mit Docker Compose eingeschaltet. Lokal geht das mit den Umgebungsvariablen
+`SPRINGDOC_SWAGGERUI_ENABLED=true` und `SPRINGDOC_APIDOCS_ENABLED=true`.
 
 ## Tests und Build
 

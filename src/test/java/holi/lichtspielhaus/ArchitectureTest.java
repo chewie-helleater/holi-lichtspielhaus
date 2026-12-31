@@ -63,8 +63,7 @@ class ArchitectureTest {
 
     @ArchTest
     static final ArchRule MAPPER_NUTZEN_MAPSTRUCT = classes()
-            .that().resideInAPackage("..infrastructure..")
-            .and().haveSimpleNameEndingWith("Mapper")
+            .that().haveSimpleNameEndingWith("Mapper")
             .should().beAnnotatedWith(Mapper.class);
 
     // Ausgenommen: main und vom Compiler oder von Lombok erzeugte Methoden

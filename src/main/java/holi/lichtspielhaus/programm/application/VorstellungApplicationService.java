@@ -16,14 +16,15 @@ class VorstellungApplicationService implements VorstellungUseCase {
 
     private final VorstellungRepository vorstellungRepository;
     private final FilmRepository filmRepository;
+    private final VorstellungErgebnisMapper mapper;
 
     @Override
     public Optional<VorstellungErgebnis> findeVorstellung(UUID id) {
-        return vorstellungRepository.finde(new VorstellungId(id)).map(this::zuErgebnis);
+        return vorstellungRepository.finde(new VorstellungId(id)).map(this::ergaenzeFilm);
     }
 
-    private VorstellungErgebnis zuErgebnis(Vorstellung vorstellung) {
+    private VorstellungErgebnis ergaenzeFilm(Vorstellung vorstellung) {
         Film film = filmRepository.finde(vorstellung.getFilmId()).orElseThrow();
-        return new VorstellungErgebnis(vorstellung.getId().wert(), film.getTitel(), vorstellung.getBeginn());
+        return mapper.zuErgebnis(vorstellung, film);
     }
 }
